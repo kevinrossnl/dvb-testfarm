@@ -8,6 +8,8 @@ Repaired:
 
 - When a receiver refused another time, the program that puts its clock back could stay there, and
   set the clock to 1970 after a quarter of an hour. Now it ends at once.
+- On a busy computer the pretended tuners could refuse the first connection. The same went for the
+  virtual tuner of the SAT>IP client.
 
 ## 0.2.0
 

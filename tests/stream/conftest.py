@@ -12,6 +12,8 @@ from pathlib import Path
 
 import pytest
 
+from dvb_testfarm.wait import wait_until
+
 FOLDER = Path(__file__).resolve().parents[2] / "docker/pc/pretend-tuner"
 
 # What a program does with a tuner, in Python: open, ioctl, poll and read are the
@@ -135,8 +137,13 @@ def tuners(tmp_path_factory):
     )
     try:
         server.stdout.readline()
-        while not (home / "control").exists():
-            assert server.poll() is None
+        wait_until(
+            lambda: server.poll() is not None or (home / "control").exists(),
+            20,
+            "the pretended tuners",
+            interval=0.01,
+        )
+        assert server.poll() is None
         yield Tuners(home, library)
         assert server.poll() is None, "it stopped"
     finally:

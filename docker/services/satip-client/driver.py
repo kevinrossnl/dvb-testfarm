@@ -107,13 +107,19 @@ class Driver:
         return {"end": end, "after": round(after, 2), "received": self.received}
 
 
+def listen(name, kind):
+    """Return a socket. Its file is only there when it listens: start.sh waits for the file."""
+    new = HERE / f"{name}.new"
+    listener = socket.socket(socket.AF_UNIX, kind)
+    listener.bind(str(new))
+    listener.listen(32)
+    new.rename(HERE / name)
+    return listener
+
+
 def serve():
-    device = socket.socket(socket.AF_UNIX, socket.SOCK_SEQPACKET)
-    device.bind(str(HERE / "vtuner"))
-    device.listen()
-    control = socket.socket(socket.AF_UNIX)
-    control.bind(str(HERE / "control"))
-    control.listen()
+    device = listen("vtuner", socket.SOCK_SEQPACKET)
+    control = listen("control", socket.SOCK_STREAM)
     driver = Driver(device.accept()[0])
     while True:
         # Between two questions the stream goes on.
