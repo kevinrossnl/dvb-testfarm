@@ -50,7 +50,8 @@ put_back() {
 
 GUARD = f"""\
 note=$1
-mine=$(cat "$note")
+mine=$(cat "$note" 2>/dev/null)
+[ -n "$mine" ] || exit 0  # the clock was refused, and the note is gone again
 {PUT_BACK}
 while [ "$(cat "$note" 2>/dev/null)" = "$mine" ]; do
   read -r up rest </proc/uptime
