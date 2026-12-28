@@ -181,6 +181,14 @@ def receiver(request, tmp_path, monkeypatch):
         tools = tmp_path / "busybox"
         tools.mkdir()
         subprocess.run([busybox, "--install", "-s", tools], check=True)
+        # Some are built to take their own `ls` before any other, that of Ubuntu too. Then the
+        # programs that pretend here would not run.
+        look = ["sh", "-c", "PATH=$1; ls", "sh", str(tools / "look")]
+        (tools / "look").mkdir()
+        (tools / "look/ls").write_text("#!/bin/sh\necho ours\n")
+        (tools / "look/ls").chmod(0o755)
+        if subprocess.run([busybox, *look], capture_output=True, text=True).stdout != "ours\n":
+            pytest.skip("this busybox takes its own programs before those in PATH")
         # The real path of Python here is that of the receiver there, so give it a place.
         (tools / "python3").symlink_to(os.path.realpath(sys.executable))
         shell, path = [str(tools / "sh")], str(tools)

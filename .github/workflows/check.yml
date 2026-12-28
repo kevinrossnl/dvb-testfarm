@@ -59,6 +59,16 @@ jobs:
         run: ruff format --check
       - name: Lint
         run: ruff check
+      - name: busybox
+        if: runner.environment == 'github-hosted'
+        # That of Ubuntu takes its own programs before those in PATH, so the receiver that
+        # pretends cannot use it, and its tests would be left out.
+        run: |
+          mkdir "$RUNNER_TEMP/busybox"
+          name=$(docker create busybox:1.37.0-musl)
+          docker cp "$name:/bin/busybox" "$RUNNER_TEMP/busybox/busybox"
+          docker rm "$name"
+          echo "$RUNNER_TEMP/busybox" >>"$GITHUB_PATH"
       - name: Tests
         # Over as many workers as the runner has cores. The tests with a receiver that pretends
         # take about as long as all others, so they have a job of their own. What is
