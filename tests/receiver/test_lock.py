@@ -10,6 +10,7 @@ import pytest
 from dvb_testfarm import lock as module
 from dvb_testfarm.lock import Lock
 from dvb_testfarm.outcome import NoResult, Reason
+from dvb_testfarm.wait import wait_until
 
 FILE = "media/hdd/dvb-testfarm.lock"
 
@@ -154,17 +155,18 @@ def test_extending_keeps_the_begin_and_moves_the_end(receiver, lock):
 
 
 def test_it_is_extended_during_a_long_test(receiver, lock):
-    one = lock("alice", lease=1.5)
+    def end():
+        text = (receiver.root / FILE).read_text()
+        return int(re.search(r"^uptime_end=(\d+)$", text, re.M)[1])
+
+    one = lock("alice", lease=0.6)  # on the receiver it is a whole second
     one.acquire(0)
     try:
         for uptime in range(5001, 5005):
             receiver.set_uptime(uptime)
-            time.sleep(0.8)
-        text = (receiver.root / FILE).read_text()
+            wait_until(lambda uptime=uptime: end() == uptime + 1, 10, "a longer lock")
     finally:
         one.release()
-
-    assert int(re.search(r"^uptime_end=(\d+)$", text, re.M)[1]) >= 5004
 
 
 def test_release_leaves_the_lock_of_somebody_else(receiver, lock):

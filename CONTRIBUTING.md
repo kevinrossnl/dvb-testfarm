@@ -21,8 +21,19 @@ CI=1 pytest -n auto
 python tools/privacy_check.py
 ```
 
-The tests take about a quarter of an hour on two cores. With one folder, such as
-`CI=1 pytest tests/core`, it is seconds to minutes.
+The tests take about ten minutes on two cores. With one folder, such as
+`CI=1 pytest tests/core`, it is seconds to minutes. GitHub divides them over a few computers;
+`--part 1/4` runs what one of those does.
+
+Many tests use a receiver that pretends, once with the shell of your computer and once with
+busybox. Without a busybox that fits they are left out, and pytest counts them as skipped. That of
+Debian and Ubuntu does not fit. This gets the one GitHub uses, with Docker:
+
+```sh
+name=$(docker create busybox:1.37.0-musl)
+docker cp "$name:/bin/busybox" .venv/bin/busybox
+docker rm "$name"
+```
 
 Leave out `CI=1` to run the tests that need Docker too. They build enigma2 and download a lot, so
 the first time a line can stand still for many minutes, and nothing says why. One file at a time
@@ -30,9 +41,26 @@ is easier, for example `pytest tests/pc/test_real_docker.py`.
 
 `tools/privacy_check.py` reads the whole history, so it needs a clone without `--depth`.
 
+## Open a pull request
+
+Nobody pushes to `main`, the maintainer neither. Every change goes through a pull request:
+
+1. Fork the repository, and make a branch from the newest `main`.
+2. Make one change, with its test. The title says what changes, in one short sentence.
+3. Run the checks above, push the branch to your fork, and open a pull request against `main`. Say
+   what it changes and why, and on which device or image you tried it.
+4. Wait for **All checks**. That one is green only when all others are. The checks of
+   a pull request from outside start when the maintainer has looked at it.
+5. Is something red? Repair it, and push again to the same branch. That stops the old checks and
+   starts new ones.
+
+The maintainer reads it and merges it, as one commit or with the commits as they are.
+
 Every change comes with a test. Write the test first and see it fail. Somebody who uses
 dvb-testfarm notices it? Then add a line to `CHANGELOG.md`. A new file in `replays` also gets
 a line in `docs/proven.md`.
+
+Do you want to know first whether a change fits? Open an issue with a question.
 
 ## Words we use
 

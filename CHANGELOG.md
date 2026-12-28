@@ -2,6 +2,13 @@
 
 What somebody who uses dvb-testfarm notices. The newest version is on top.
 
+## Not released yet
+
+Repaired:
+
+- When a receiver refused another time, the program that puts its clock back could stay there, and
+  set the clock to 1970 after a quarter of an hour. Now it ends at once.
+
 ## 0.2.0
 
 New:

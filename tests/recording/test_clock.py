@@ -1,12 +1,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The clock of a receiver is put back: after the test, and also without the test."""
 
+import subprocess
 import time
+import uuid
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from dvb_testfarm.clock import NOTE, Clock, ClockRefused
+from dvb_testfarm.clock import GUARD, NOTE, Clock, ClockRefused
 from dvb_testfarm.config import Device
 from dvb_testfarm.connect.ssh import Ssh
 from dvb_testfarm.outcome import NoResult, Reason
@@ -28,11 +30,15 @@ def receiver(receivers):
 
 @pytest.fixture
 def dut(receiver, tmp_path):
+    # As in a real round, nobody else has this name: stopping a round looks at every program
+    # of this computer, also at those of a test that runs at the same time.
+    name = uuid.uuid4().hex
+
     def make(**fields):
         place = ReceiverPlace(Device("tv", "receiver", address=ADDRESS, **fields))
         keys = tmp_path / "keys"
         place._ssh = Ssh("tv", ADDRESS, keys / "login", keys / "known_hosts")
-        place._ssh.round = "round1"
+        place._ssh.round = name
         return place
 
     return make
@@ -84,8 +90,8 @@ def test_the_receiver_puts_it_back_when_the_test_is_gone(receiver, dut):
     place = dut()
     clock = Clock(place, minutes=2).__enter__()
     clock.move(hours=1)
-    place.ssh.round = "round2"
-    place.ssh.stop_round("round1")
+    lost, place.ssh.round = place.ssh.round, uuid.uuid4().hex
+    place.ssh.stop_round(lost)
     assert clock_of(receiver) == receiver.start + 3600
 
     receiver.set_uptime(UPTIME + 121)
@@ -158,6 +164,12 @@ def test_a_device_that_does_not_allow_it(receiver, dut):
         clock.move(hours=1)
 
     assert not (receiver.root / NOTE[1:]).exists()
+
+
+def test_the_guard_ends_when_there_is_nothing_to_guard(tmp_path):
+    """The clock was refused, and the note was gone before the guard read it."""
+    never = "999999999999"
+    subprocess.run(["sh", "-c", GUARD, "guard", tmp_path / "gone", never], timeout=10, check=True)
 
 
 # The library for the pc

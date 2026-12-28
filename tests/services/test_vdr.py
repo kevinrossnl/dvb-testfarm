@@ -134,7 +134,7 @@ def ask(inside, monkeypatch):
                 self.wfile.write(replies[line].encode())
 
     with socketserver.TCPServer(("127.0.0.1", 0), Vdr) as server:
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         monkeypatch.setattr(inside, "PORT", server.server_address[1])
         yield inside.ask
         server.shutdown()

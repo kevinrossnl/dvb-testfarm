@@ -1,0 +1,47 @@
+name: Fault
+description: Something in dvb-testfarm does not do what the documentation says
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Leave out your own addresses, host names, passwords and the names of
+        people and rooms. Is it about security? Then do not write it here, but follow
+        [SECURITY.md](https://github.com/kevinrossnl/dvb-testfarm/blob/main/SECURITY.md).
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: repeat
+    attributes:
+      label: How to see it happen
+      description: The command, and the shortest test that shows it.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: The output
+      description: What pytest printed. Read it first, and take out what is private.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version of dvb-testfarm
+      description: The line in your requirements.txt, or the commit.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where the test ran
+      description: The kind of device, such as pc, image or receiver, with the image and its version.
+  - type: input
+    id: computer
+    attributes:
+      label: Your computer
+      description: The system and the version of Python, such as "Debian 13, Python 3.13".

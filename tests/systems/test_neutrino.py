@@ -128,7 +128,7 @@ def test_what_is_started_does_not_belong_to_the_login(neutrino, neutrino_place, 
 
 def test_it_does_not_want_to_stop(neutrino, neutrino_place, visit, monkeypatch):
     """Then all goes on as it was: the script that watches it as well."""
-    monkeypatch.setattr(Neutrino, "stop", Neutrino.stop.replace("-lt 50", "-lt 2"))
+    monkeypatch.setattr(Neutrino, "stop", Neutrino.stop.replace("-lt 50", "-lt 7"))
     round = visit(neutrino_place(), REVERSIBLE)
     round.start()
     question = neutrino.home / "a question on the screen"

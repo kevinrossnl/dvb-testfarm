@@ -1,0 +1,22 @@
+name: Question
+description: You want to know how something works, or whether it is possible
+labels: [question]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Leave out your own addresses, host names, passwords and the names of
+        people and rooms. The [documentation](https://github.com/kevinrossnl/dvb-testfarm#readme)
+        may have the answer already.
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: What do you want to test, and on which device or image?
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: What you tried
+      description: Which page did you read, and where did it stop helping?

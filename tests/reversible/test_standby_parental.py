@@ -207,6 +207,21 @@ def test_it(dut, record_property):
     assert (found, int(pin)) == ("nothing", [pin])
 """
 
+# The fixtures here do not reach that pytest. It looks more often whether enigma2 runs, and it
+# does not wait for OpenWebif: nothing listens there, and nothing will.
+IMPATIENT = """
+import time
+from types import SimpleNamespace
+from dvb_testfarm import wait
+from dvb_testfarm.connect import openwebif
+
+def sleep(seconds):
+    time.sleep(min(seconds, 0.05))
+
+wait.time = SimpleNamespace(monotonic=time.monotonic, sleep=sleep)
+openwebif.CALL = openwebif.CALL.replace("time.monotonic() + wait", "time.monotonic()")
+"""
+
 
 @pytest.mark.parametrize("pin", ["4711", "8264"], ids=["usual", "other"])
 @pytest.mark.parametrize(
@@ -228,6 +243,7 @@ def test_the_pin_does_not_come_out(receiver, place, tmp_path, pin, options):
     }
     (folder / "devices.yaml").write_text(json.dumps({"devices": {"test-receiver": fields}}))
     (folder / "test_it.py").write_text(TEST)
+    (folder / "conftest.py").write_text(IMPATIENT)
     done = subprocess.run(
         [sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "--dut-impact=reversible"]
         + ["--junitxml=junit.xml", "--dut-report=out", *options],
