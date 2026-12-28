@@ -415,6 +415,16 @@ class DemuxHandle(Handle):
         return max(due, now + EVERY) if self.whole else due
 
 
+def listen(name, kind):
+    """Return a socket. Its file is only there when it listens: start.sh waits for the file."""
+    new = HERE / f"{name}.new"
+    listener = socket.socket(socket.AF_UNIX, kind)
+    listener.bind(str(new))
+    listener.listen(32)
+    new.rename(HERE / name)
+    return listener
+
+
 class Farm:
     def __init__(self):
         self.on_air = []
@@ -509,9 +519,7 @@ class Farm:
             ("socket", self.opened, socket.SOCK_SEQPACKET),
             ("control", self.questioned, socket.SOCK_STREAM),
         ):
-            listener = socket.socket(socket.AF_UNIX, kind)
-            listener.bind(str(HERE / name))
-            listener.listen(32)
+            listener = listen(name, kind)
             self.selector.register(listener, selectors.EVENT_READ, call)
         while True:
             now = time.monotonic()
