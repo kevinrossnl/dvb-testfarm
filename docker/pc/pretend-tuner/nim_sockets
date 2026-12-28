@@ -1,0 +1,15 @@
+NIM Socket 0:
+	Type: DVB-S2
+	Name: Pretend DVB-S2
+	Has_Outputs: no
+	Frontend_Device: 0
+NIM Socket 1:
+	Type: DVB-C
+	Name: Pretend DVB-C
+	Has_Outputs: no
+	Frontend_Device: 1
+NIM Socket 2:
+	Type: DVB-T2
+	Name: Pretend DVB-T2
+	Has_Outputs: no
+	Frontend_Device: 2

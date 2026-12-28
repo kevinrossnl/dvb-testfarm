@@ -1,0 +1,2 @@
+# The version of dvb-testfarm. To update, change only what is after the last @.
+dvb-testfarm @ git+https://github.com/kevinrossnl/dvb-testfarm.git@v0.2.0

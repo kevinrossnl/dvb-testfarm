@@ -1,0 +1,73 @@
+name: Check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+# The jobs run on GitHub's own runners. To use another runner, set the
+# repository variable CHECK_RUNNER to its label; this file stays the same.
+# Pull requests from forks ignore that variable. That is a default, not a
+# safeguard: a fork can change this file, and then its code runs on any runner that is
+# attached. So keep no runner of your own attached to a public repository.
+
+jobs:
+  privacy:
+    name: Privacy
+    runs-on: >-
+      ${{ github.event.pull_request.head.repo.full_name != github.repository
+      && github.event_name == 'pull_request' && 'ubuntu-24.04'
+      || vars.CHECK_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The commits as they were written, not a merge commit GitHub makes up.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Files and history
+        run: python tools/privacy_check.py
+
+  tests:
+    name: Tests (Python ${{ matrix.python }}, ${{ matrix.part }})
+    runs-on: >-
+      ${{ github.event.pull_request.head.repo.full_name != github.repository
+      && github.event_name == 'pull_request' && 'ubuntu-24.04'
+      || vars.CHECK_RUNNER || 'ubuntu-24.04' }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]
+        part: [receivers, other]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Format
+        run: ruff format --check
+      - name: Lint
+        run: ruff check
+      - name: Tests
+        # Over as many workers as the runner has cores. The tests with a receiver that pretends
+        # take about as long as all others, so they have a job of their own. What is
+        # left out in one part is what the other does, so a new folder is never forgotten.
+        env:
+          RECEIVERS: tests/receiver tests/reversible
+          PART: ${{ matrix.part }}
+        run: |
+          if [ "$PART" = receivers ]; then set -- $RECEIVERS; else
+            set -- tests; for folder in $RECEIVERS; do set -- "$@" "--ignore=$folder"; done
+          fi
+          python -m pytest -n auto "$@"

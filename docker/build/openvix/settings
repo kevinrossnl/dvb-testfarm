@@ -1,0 +1,7 @@
+config.misc.firstrun=false
+config.misc.languageselected=false
+config.misc.videowizardenabled=false
+config.misc.do_overscanwizard=false
+config.misc.initialchannelselection=false
+config.osd.language=en_US
+config.skin.primary_skin=MetrixHD/skin.xml

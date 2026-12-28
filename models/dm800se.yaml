@@ -1,0 +1,66 @@
+# docs/compat.md explains this file. Every fact has its source; `unknown` is a fine value.
+title: Dreambox DM800 HD se
+
+sources:
+  machine: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-dream/conf/machine/dm800se.conf
+  brand: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-dream/conf/machine/include/dreambox.inc
+  mips: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-dream/conf/machine/include/dreambox-mips32el.inc
+  flash: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-dream/conf/machine/include/dreambox-part-64mb.inc
+  drivers: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-dream/recipes-drivers/dreambox-dvb-modules-dm800se_3.2-20151201.bb
+  remote: https://github.com/oe-alliance/remotes/blob/6c82f2db9c5db76434a16c9bbea230a19f7295ed/xml/dmm1.xml
+  ports: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/include/hardwaredb.h
+  diseqc: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/python/Components/NimManager.py
+  power: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/python/Components/SystemInfo.py
+
+facts:
+  machine: {value: dm800se, source: machine}
+  brand: {value: dreambox, source: brand}
+  brand.shown: {value: Dreambox, source: brand}
+  name.shown: {value: DM800SE, source: machine}
+
+  # The same chip and the same driver package make a family.
+  chip: {value: bcm7405, source: machine}
+  drivers: {value: dreambox-dvb-modules-dm800se, source: mips}
+  drivers.date: {value: "20151201", source: drivers}
+  kernel: {value: "3.2", source: brand}
+  architecture: {value: mips32el, source: mips}
+
+  # The images of OE-Alliance go on a disk (sda3); another image can be in the flash memory.
+  # So this is not the same for every device.
+  storage.root: unknown
+  storage.kernel: unknown
+  storage.mb: {value: 64, source: flash}
+  multiboot: unknown
+  multiboot.slots: unknown
+
+  power.deep-standby: {value: true, source: power}
+  power.wake-on-lan: unknown
+
+  # `machine` names two kinds: colorlcd and bwlcd96.
+  display: unknown
+  hdmi.in: {value: false, source: machine}
+  cec: {value: true, source: machine}
+  ci: {value: false, source: machine}
+  sata: {value: true, source: ports}
+  usb.ports: {value: 2, source: ports}
+  transcoding: {value: false, source: machine}
+
+  # The kinds of tuners it can have. Which cards are in yours, and how many tuners
+  # they have, belongs in devices.yaml.
+  # `machine` names cable, and satellite through `brand`, which it includes.
+  tuner.kinds: {value: [satellite, cable], source: machine}
+  tuners: unknown
+  tuner.name: unknown
+  # What enigma2 can send through a satellite tuner.
+  diseqc: {value: ["1.0", "1.1", "1.2", usals], source: diseqc}
+  video.decoders: unknown
+
+  remote: {value: dmm1, source: machine}
+  remote.keys:
+    source: remote
+    value:
+      [KEY_POWER, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9,
+       KEY_PREVIOUS, KEY_0, KEY_NEXT, KEY_MUTE, KEY_VOLUMEUP, KEY_CHANNELUP, KEY_EXIT,
+       KEY_VOLUMEDOWN, KEY_CHANNELDOWN, KEY_INFO, KEY_MENU, KEY_UP, KEY_LEFT, KEY_OK,
+       KEY_RIGHT, KEY_DOWN, KEY_AUDIO, KEY_VIDEO, KEY_RED, KEY_BLUE, KEY_GREEN,
+       KEY_YELLOW, KEY_TV, KEY_HELP, KEY_RADIO, KEY_TEXT]

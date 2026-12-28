@@ -1,0 +1,23 @@
+# A receiver with its power on a plug in Home Assistant. Every name and address in here is
+# made up. Copy the lines that start with `power_` to devices.yaml in your own, private
+# repository. docs/multiboot.md explains every line.
+
+devices:
+  test-receiver:
+    kind: multiboot-receiver
+    address: 192.0.2.10
+    role: free                # these two together allow that the power is cut;
+    impact: disruptive        # without them it is refused
+    # forbidden: [power]      # no test may switch the power
+    properties:
+      power.metering: true    # so that a test can ask for a plug that measures
+    settings:
+      key_file: ~/.ssh/testfarm
+      known_hosts: ~/.ssh/testfarm-known-hosts
+      lock_dir: /media/hdd
+      test_slots: [4]
+      power_plug: home-assistant
+      power_url: https://home-assistant.example.com:8123
+      power_switch: switch.test_receiver
+      power_sensor: sensor.test_receiver_power    # leave it out if the plug does not measure
+      power_token: {secret: TEST_PLUG_TOKEN}      # the name; the value stays outside git

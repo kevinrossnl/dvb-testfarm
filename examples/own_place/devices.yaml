@@ -1,0 +1,4 @@
+enable: [greeter]
+devices:
+  desk:
+    kind: greeter

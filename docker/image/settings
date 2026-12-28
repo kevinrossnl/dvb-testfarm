@@ -1,0 +1,10 @@
+config.misc.firstrun=false
+config.misc.languageselected=false
+config.misc.videowizardenabled=false
+config.misc.wizardLanguageEnabled=false
+config.misc.do_overscanwizard=false
+config.misc.initialchannelselection=false
+config.misc.locale=en_US
+config.misc.language=en
+config.misc.country=US
+config.osd.language=en_US

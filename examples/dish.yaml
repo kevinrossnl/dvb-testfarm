@@ -1,0 +1,23 @@
+# What is on the other end of the antenna cable. Nothing in here is of a real household:
+# the numbers are made up. Keep your own file next to your devices.yaml, in your private
+# repository. docs/si.md explains every line.
+
+motor:
+  home: 10.0E               # where the dish has to be when nobody tests
+  degrees_per_second: 1.5   # rather too low than too high
+  check:                    # what must be received at home, to know that it is there
+    {frequency: 11000000, polarisation: h, symbol_rate: 22000000, network: 9, transport: 7}
+  # Only for `calculated`; this gives away where you live.
+  # latitude: 50.0
+  # longitude: 0.0
+
+satellites:
+  10.0E: {stored: 1}        # number 1 in the memory of the motor
+  20.0E: {angle: 22.4}      # degrees from the middle; east is above 0
+  # 30.0E: {calculated: true}
+
+# Without a motor, behind a switch:
+#
+# satellites:
+#   10.0E: {port: 1}
+#   20.0E: {port: 2}

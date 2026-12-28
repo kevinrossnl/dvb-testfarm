@@ -1,0 +1,61 @@
+# Rounds over several receivers, as rounds.yaml describes them. By hand only: nothing
+# starts by itself until you switch on the timer below AND write `enabled: true` in
+# rounds.yaml. See docs/nightly.md of dvb-testfarm.
+name: Nightly
+
+on:
+  # schedule: # in UTC; `python -m dvb_testfarm.nightly list` gives the line
+  #   - cron: "15 4,5 * * *"
+  workflow_dispatch:
+    inputs:
+      round:
+        description: The name of a round in rounds.yaml
+        required: true
+      options:
+        description: More options of pytest, such as -k menus
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: receiver # never together with receiver.yml
+  cancel-in-progress: false # a round puts back what it changed; let it finish
+
+jobs:
+  round:
+    # The label of a runner that can reach your receivers. Without the variable the
+    # round waits: no runner has this label.
+    runs-on: ${{ vars.TESTFARM_RECEIVER_RUNNER || 'set-TESTFARM_RECEIVER_RUNNER' }}
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rounds
+        env:
+          TESTFARM_SSH_KEY: ${{ secrets.TESTFARM_SSH_KEY }}
+          # A secret of devices.yaml goes here, under the same name.
+          EVENT: ${{ github.event_name }}
+          LABEL: ${{ vars.TESTFARM_RECEIVER_RUNNER }}
+          ROUND: ${{ github.event.inputs.round }}
+          OPTIONS: ${{ github.event.inputs.options }}
+        run: |
+          code=0
+          if [ "$EVENT" = schedule ]; then
+            ./round.sh nightly due --runner "$LABEL" || code=$?
+          else
+            ./round.sh nightly run "$ROUND" ${OPTIONS:+-- $OPTIONS} || code=$?
+          fi
+          if [ "$code" = 75 ]; then
+            echo "Somebody else used a receiver, so that one has no result."
+            exit 0
+          fi
+          exit "$code"
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: report
+          path: out/
+          if-no-files-found: ignore

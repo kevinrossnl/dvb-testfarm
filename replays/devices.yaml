@@ -1,0 +1,26 @@
+# Enough to replay the commits in this folder. Python is placed on one of `builds`;
+# a commit with other C++ is built, which takes minutes the first time. See docs/pc.md.
+devices:
+  pc:
+    kind: pc
+    impact: reversible # every test has a container of its own
+    settings:
+      build: true
+      builds:
+        - 2801f1a328af7bc9b431dab30a2058bc0e41bc4b # t01, t05, t06, t13
+        - f3aa19683fbbe8350b8b6627a341e5581a42eb12 # t02
+        - b98ade6fac98eba757c8bd8d527d4cf553138b8d # t03
+        - a138769470aa4febf03189fcf65fcf301d5694a0 # t04
+        - 4aefb7855dfaf85d0753cda02778a3f9d3c29c97 # t10
+        - 1e628f0827f9645185a5f2a410f7fcb2fcd88729 # t16
+  pc-gles: # t22; a branch of openATV that draws with OpenGL ES
+    kind: pc
+    impact: reversible
+    settings:
+      build: true
+      drawing: egl
+      builds: [2b14e2b863b707a04fac63de984acb156fd11fde]
+  flash:
+    kind: flash
+  satip-client: # t17
+    kind: satip-client

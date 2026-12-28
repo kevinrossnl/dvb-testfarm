@@ -1,0 +1,66 @@
+# A round on real receivers. It starts by hand only: when it may start by itself is
+# your decision, see docs/runners.md of dvb-testfarm.
+name: Receiver
+
+on:
+  workflow_dispatch:
+    inputs:
+      options:
+        description: Options of pytest, such as --dut test-receiver -k menus
+        required: false
+
+concurrency:
+  group: receiver
+  cancel-in-progress: false # a round puts back what it changed; let it finish
+
+jobs:
+  round:
+    # The label of a runner that can reach your receivers. Without the variable the
+    # round waits: no runner has this label.
+    runs-on: ${{ vars.TESTFARM_RECEIVER_RUNNER || 'set-TESTFARM_RECEIVER_RUNNER' }}
+    timeout-minutes: 120
+    container:
+      image: node:24-trixie
+      # The backups, and what is needed to finish a round that was cut off. The runner
+      # must allow it: `valid_volumes` in its configuration.
+      volumes:
+        - testfarm-state:/root/.local/state/dvb-testfarm
+    env:
+      OPTIONS: ${{ github.event.inputs.options || vars.TESTFARM_RECEIVER_OPTIONS }}
+    steps:
+      - name: Receiver
+        run: |
+          case " $OPTIONS" in
+            *" --dut "* | *" --dut="*) ;;
+            *)
+              echo "No receiver is named. Set the variable TESTFARM_RECEIVER_OPTIONS,"
+              echo "for example to: --dut test-receiver"
+              exit 1
+              ;;
+          esac
+      - name: Kept folder
+        run: |
+          if ! mountpoint -q "$HOME/.local/state/dvb-testfarm"; then
+            echo "The backups of the receiver would be gone after this round. Add"
+            echo "testfarm-state to valid_volumes of the runner, and start it again."
+            exit 1
+          fi
+      - name: Tools
+        run: |
+          apt-get update -qq
+          apt-get install -qq -y --no-install-recommends git openssh-client python3-venv >/dev/null
+      - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Round
+        env:
+          TESTFARM_SSH_KEY: ${{ secrets.TESTFARM_SSH_KEY }}
+          # A secret of devices.yaml goes here, under the same name.
+        run: ./round.sh $OPTIONS
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: https://data.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+        with:
+          name: report
+          path: out/
+          if-no-files-found: ignore

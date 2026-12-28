@@ -1,0 +1,55 @@
+# docs/compat.md explains this file. Every fact has its source; `unknown` is a fine value.
+title: AX 4K HD51
+
+sources:
+  machine: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-gfutures/conf/machine/hd51.conf
+  brand: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-gfutures/conf/machine/include/gfutures-oem.inc
+  arm: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-gfutures/conf/machine/include/gfutures-arm.inc
+  drivers: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-gfutures/recipes-drivers/gfutures-dvb-modules-hd51.bb
+  ports: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/include/hardwaredb.h
+  slots: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-gfutures/classes/hdemmc_image_multiboot.bbclass
+  diseqc: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/python/Components/NimManager.py
+  power: https://github.com/neutrino-images/ni-libstb-hal/blob/bad6947fc204a680bfbc9a1b1757d65bb9cbbd17/libarmbox/hardware_caps.c
+
+facts:
+  machine: {value: hd51, source: machine}
+  brand: unknown
+  brand.shown: {value: AX 4K, source: brand}
+  name.shown: {value: HD51, source: brand}
+
+  # The same chip and the same driver package make a family.
+  chip: {value: bcm7251s, source: machine}
+  drivers: {value: gfutures-dvb-modules-hd51, source: brand}
+  drivers.date: {value: "20250429", source: drivers}
+  kernel: {value: 4.10.12, source: arm}
+  architecture: {value: cortexa15hf-neon-vfpv4, source: arm}
+
+  storage.root: {value: mmcblk0p3, source: brand}
+  storage.kernel: {value: mmcblk0p2, source: brand}
+  storage.mb: {value: 1024, source: machine}
+  multiboot: {value: native, source: slots}
+  multiboot.slots: {value: 4, source: slots}
+
+  power.deep-standby: {value: true, source: power}
+  power.wake-on-lan: unknown
+
+  display: {value: textlcd, source: machine}
+  hdmi.in: {value: false, source: machine}
+  cec: {value: true, source: brand}
+  ci: {value: true, source: machine}
+  sata: {value: true, source: ports}
+  usb.ports: {value: 3, source: ports}
+  transcoding: unknown
+
+  # The kinds of tuners it can have. Which cards are in yours, and how many tuners
+  # they have, belongs in devices.yaml.
+  # `machine` names cable only; that says nothing about the others.
+  tuner.kinds: {value: [cable], source: machine}
+  tuners: unknown
+  tuner.name: unknown
+  # What enigma2 can send through a satellite tuner.
+  diseqc: {value: ["1.0", "1.1", "1.2", usals], source: diseqc}
+  video.decoders: unknown
+
+  remote: {value: ax51, source: brand}
+  remote.keys: unknown

@@ -1,0 +1,12 @@
+# Rounds over several devices, by hand or at a fixed time. All fields: docs/nightly.md of
+# dvb-testfarm. The names of the devices are those of devices.yaml.
+rounds: {}
+  # Take away {} above and the # in front of these lines for a first round.
+  # every-night:
+  #   devices: [test-receiver]
+  #   options: [tests, --dut-impact=reversible]
+  #   schedule:
+  #     at: "06:15"
+  #     timezone: Europe/Amsterdam
+  #     runner: receivers # the value of TESTFARM_RECEIVER_RUNNER
+  #     enabled: false

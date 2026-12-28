@@ -1,0 +1,6 @@
+devices:
+  desk:
+    kind: pc
+    settings:
+      plugin: src
+      plugin_at: Extensions/Room

@@ -1,0 +1,52 @@
+# A round on real receivers. It starts by hand only: when it may start by itself is
+# your decision, see docs/runners.md of dvb-testfarm.
+name: Receiver
+
+on:
+  workflow_dispatch:
+    inputs:
+      options:
+        description: Options of pytest, such as --dut test-receiver -k menus
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: receiver
+  cancel-in-progress: false # a round puts back what it changed; let it finish
+
+jobs:
+  round:
+    # The label of a runner that can reach your receivers. Without the variable the
+    # round waits: no runner has this label.
+    runs-on: ${{ vars.TESTFARM_RECEIVER_RUNNER || 'set-TESTFARM_RECEIVER_RUNNER' }}
+    timeout-minutes: 120
+    env:
+      OPTIONS: ${{ github.event.inputs.options || vars.TESTFARM_RECEIVER_OPTIONS }}
+    steps:
+      - name: Receiver
+        run: |
+          case " $OPTIONS" in
+            *" --dut "* | *" --dut="*) ;;
+            *)
+              echo "No receiver is named. Set the variable TESTFARM_RECEIVER_OPTIONS,"
+              echo "for example to: --dut test-receiver"
+              exit 1
+              ;;
+          esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Round
+        env:
+          TESTFARM_SSH_KEY: ${{ secrets.TESTFARM_SSH_KEY }}
+          # A secret of devices.yaml goes here, under the same name.
+        run: ./round.sh $OPTIONS
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: report
+          path: out/
+          if-no-files-found: ignore

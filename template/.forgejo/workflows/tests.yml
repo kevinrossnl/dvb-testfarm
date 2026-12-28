@@ -1,0 +1,45 @@
+name: Tests
+
+on:
+  push:
+  schedule:
+    - cron: "17 2 * * *" # every night, in UTC
+  workflow_dispatch:
+    inputs:
+      options:
+        description: Options of pytest, such as -k menus
+        required: false
+
+jobs:
+  round:
+    # Another runner: set the variable TESTFARM_RUNNER to its label.
+    runs-on: ${{ vars.TESTFARM_RUNNER || 'docker' }}
+    timeout-minutes: 120
+    container:
+      image: node:24-trixie
+      # enigma2 runs in containers next to this one. The runner must allow it:
+      # `valid_volumes` in its configuration.
+      volumes:
+        - /var/run/docker.sock:/var/run/docker.sock
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq
+          apt-get install -qq -y --no-install-recommends \
+            docker-cli docker-buildx git openssh-client python3-venv >/dev/null
+      - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Round
+        env:
+          TESTFARM_SSH_KEY: ${{ secrets.TESTFARM_SSH_KEY }}
+          # A secret of devices.yaml goes here, under the same name.
+          OPTIONS: ${{ github.event_name == 'schedule' && vars.TESTFARM_NIGHT_OPTIONS || github.event.inputs.options }}
+        run: ./round.sh $OPTIONS
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: https://data.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+        with:
+          name: report
+          path: out/
+          if-no-files-found: ignore

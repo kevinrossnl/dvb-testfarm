@@ -1,0 +1,53 @@
+# docs/compat.md explains this file. Every fact has its source; `unknown` is a fine value.
+# This model runs Neutrino, not enigma2. Its name is what the library with the
+# hardware (`abilities`) calls the model. Two receivers share it.
+title: Coolstream Trinity Duo and Link
+
+sources:
+  linux: https://github.com/neutrino-images/ni-buildsystem/blob/2eda02d87726fa5d59e33cb64e17928ae285e487/make/environment-linux.mk
+  build: https://github.com/neutrino-images/ni-buildsystem/blob/2eda02d87726fa5d59e33cb64e17928ae285e487/make/environment-build.mk
+  drivers: https://github.com/neutrino-images/ni-buildsystem/blob/2eda02d87726fa5d59e33cb64e17928ae285e487/package/coolstream-drivers/coolstream-drivers.mk
+  abilities: https://github.com/neutrino-images/ni-libstb-hal/blob/bad6947fc204a680bfbc9a1b1757d65bb9cbbd17/libcoolstream/hardware_caps.cpp
+  diseqc: https://github.com/neutrino-images/ni-neutrino/blob/d009b1ca09dcf0a79be1ff4ba2dea24f936f7047/src/gui/scan_setup.cpp
+
+facts:
+  machine: {value: kronos_v2, source: abilities}
+  brand: unknown
+  brand.shown: {value: Coolstream, source: abilities}
+  name.shown: unknown  # there are two: Trinity Duo and Link
+
+  # The same chip and the same driver package make a family.
+  chip: {value: kronos, source: abilities}
+  drivers: {value: coolstream-drivers, source: drivers}
+  drivers.date: unknown
+  kernel: {value: 3.10.93, source: linux}
+  architecture: {value: armv7-a, source: build}
+
+  storage.root: unknown
+  storage.kernel: unknown
+  storage.mb: unknown
+  multiboot: unknown
+  multiboot.slots: unknown
+
+  power.deep-standby: {value: true, source: abilities}
+  power.wake-on-lan: unknown
+
+  display: unknown
+  hdmi.in: {value: false, source: abilities}
+  cec: {value: true, source: abilities}
+  ci: unknown
+  sata: unknown
+  usb.ports: unknown
+  transcoding: unknown
+
+  # No source says which kinds of tuners there are. Say in devices.yaml what yours has.
+  tuner.kinds: unknown
+  tuners: unknown
+  tuner.name: unknown
+  # What Neutrino can send through a satellite tuner.
+  diseqc: {value: ["1.0", "1.1", "1.2", usals], source: diseqc}
+  video.decoders: unknown
+
+  # The Trinity Duo and the Link each have their own.
+  remote: unknown
+  remote.keys: unknown

@@ -1,0 +1,40 @@
+# An example. Copy it to your own, private repository and change it.
+# All fields are explained in docs/configuration.md. New here? Start with
+# docs/first-run.md.
+
+devices:
+  desk:
+    kind: pc
+
+  test-receiver:
+    kind: receiver
+    model: example-4k
+    address: 192.0.2.10
+    role: free
+    impact: reversible
+    forbidden: [mute]
+    labels: [uhd]
+    properties:
+      tuners: 2
+      signal.satellite: [19.2E, 28.2E]
+      hdmi.capture: true
+    settings:
+      key_file: ~/.ssh/testfarm
+      known_hosts: ~/.ssh/testfarm-known-hosts
+      lock_dir: /media/hdd
+
+  family-receiver:
+    kind: receiver
+    model: example-hd
+    address: 192.0.2.11
+    role: in-use
+    on_unhealthy: warn
+    max_wait: 60
+    windows:
+      - from: "01:00"
+        to: "05:30"
+        timezone: Europe/Amsterdam
+      - from: "09:00"
+        to: "15:00"
+        days: [mon, tue, thu, fri]
+        timezone: Europe/Amsterdam

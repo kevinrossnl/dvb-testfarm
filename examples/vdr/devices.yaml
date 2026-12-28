@@ -1,0 +1,4 @@
+devices:
+  desk:
+    kind: vdr
+    impact: reversible # every test has a container of its own

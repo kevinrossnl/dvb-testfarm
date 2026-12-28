@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<cables>
+	<cab name="Pretend cable" flags="9">
+		<transponder frequency="306000" symbol_rate="6900000" fec_inner="0" modulation="3"/>
+	</cab>
+</cables>

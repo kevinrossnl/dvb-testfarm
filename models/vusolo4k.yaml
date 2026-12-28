@@ -1,0 +1,74 @@
+# docs/compat.md explains this file. Every fact has its source; `unknown` is a fine value.
+title: Vu+ Solo 4K
+
+sources:
+  machine: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-vuplus/conf/machine/vusolo4k.conf
+  brand: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-vuplus/conf/machine/include/vuplus.inc
+  drivers: https://github.com/oe-alliance/oe-alliance-core/blob/fae013f3dbe4e47cdd677e302917c287a621ff4a/meta-brands/meta-vuplus/recipes-drivers/vuplus-dvb-proxy-vusolo4k.bb
+  remote: https://github.com/oe-mirrors/branding-module/blob/c9a9bd90149f84364af41535d8210df3438d3512/BoxBranding/remotes/vu2/rcpositions.xml
+  ports: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/include/hardwaredb.h
+  multiboot: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/python/Screens/MultiBootManager.py
+  frontend: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/dvb/frontend.cpp
+  abilities: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/python/Components/SystemInfo.py
+  diseqc: https://github.com/openatv/enigma2/blob/f0d43da0b594e17cf28d21ec4783ad75e7c200da/lib/python/Components/NimManager.py
+  power: https://github.com/neutrino-images/ni-libstb-hal/blob/bad6947fc204a680bfbc9a1b1757d65bb9cbbd17/libarmbox/hardware_caps.c
+
+facts:
+  machine: {value: vusolo4k, source: machine}
+  brand: {value: vuplus, source: brand}
+  brand.shown: {value: Vu+, source: brand}
+  name.shown: {value: Solo4K, source: machine}
+
+  # The same chip and the same driver package make a family.
+  chip: {value: bcm7376, source: machine}  # `frontend` agrees
+  drivers: {value: vuplus-dvb-proxy-vusolo4k, source: brand}
+  drivers.date: {value: "20190424", source: drivers}
+  kernel: {value: 3.14.28, source: machine}
+  architecture: {value: cortexa15hf-neon-vfpv4, source: machine}
+
+  storage.root: {value: mmcblk0p4, source: machine}
+  storage.kernel: {value: mmcblk0p1, source: machine}
+  storage.mb: {value: 4096, source: machine}
+  multiboot: {value: kexec, source: machine}
+  multiboot.slots: {value: 3, source: multiboot}
+
+  power.deep-standby: {value: true, source: power}
+  power.wake-on-lan: unknown
+
+  display: {value: colorlcd480, source: machine}
+  hdmi.in: {value: false, source: machine}
+  cec: {value: true, source: brand}
+  ci: {value: true, source: machine}
+  sata: {value: true, source: ports}
+  usb.ports: {value: 3, source: ports}
+  transcoding: {value: true, source: machine}
+  transcoding.with-pip: {value: false, source: abilities}
+
+  # The kinds of tuners it can have. Which cards are in yours, and how many tuners
+  # they have, belongs in devices.yaml.
+  tuner.kinds: {value: [satellite, cable], source: machine}
+  tuners: unknown
+  tuner.name: {value: Vuplus DVB-S NIM(7376 FBC), source: frontend}
+  # What enigma2 can send through a satellite tuner.
+  diseqc: {value: ["1.0", "1.1", "1.2", usals], source: diseqc}
+  video.decoders: unknown
+
+  remote: {value: vu2, source: machine}
+  remote.keys:
+    source: remote
+    value:
+      [KEY_POWER, KEY_TEXT, KEY_SUBTITLE, KEY_MUTE, KEY_MENU, KEY_VIDEO, KEY_AUDIO,
+       KEY_HELP, KEY_RED, KEY_GREEN, KEY_YELLOW, KEY_BLUE, KEY_UP, KEY_LEFT, KEY_OK,
+       KEY_RIGHT, KEY_DOWN, KEY_VOLUMEUP, KEY_CHANNELUP, KEY_EXIT, KEY_INFO, KEY_VOLUMEDOWN,
+       KEY_CHANNELDOWN, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9,
+       KEY_PREVIOUS, KEY_0, KEY_NEXT, KEY_REWIND, KEY_PLAY, KEY_PAUSE, KEY_FASTFORWARD,
+       KEY_TV, KEY_RECORD, KEY_STOP, KEY_RADIO]
+
+start_files:
+  source: multiboot
+  files:
+    STARTUP: kernel=/zImage root=/dev/mmcblk0p4 rootsubdir=linuxrootfs0
+    STARTUP_RECOVERY: kernel=/zImage root=/dev/mmcblk0p4 rootsubdir=linuxrootfs0
+    STARTUP_1: kernel=/linuxrootfs1/zImage root=/dev/mmcblk0p4 rootsubdir=linuxrootfs1
+    STARTUP_2: kernel=/linuxrootfs2/zImage root=/dev/mmcblk0p4 rootsubdir=linuxrootfs2
+    STARTUP_3: kernel=/linuxrootfs3/zImage root=/dev/mmcblk0p4 rootsubdir=linuxrootfs3

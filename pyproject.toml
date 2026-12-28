@@ -1,0 +1,171 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dvb-testfarm"
+version = "0.2.0"
+description = "A pytest plugin for testing software for enigma2 receivers"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "GPL-2.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "kevinrossnl" }]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Framework :: Pytest",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
+dependencies = ["PyYAML>=6", "pytest>=8"]
+
+[project.optional-dependencies]
+# ruff is pinned: another version may format the same code differently.
+dev = ["Pillow>=10", "pytest-xdist>=3", "ruff==0.17.8"]
+# For comparing pictures.
+pictures = ["Pillow>=10"]
+
+[project.urls]
+Homepage = "https://github.com/kevinrossnl/dvb-testfarm"
+
+[project.entry-points."dvb_testfarm.places"]
+pc = "dvb_testfarm.places.pc:PcPlace"
+image = "dvb_testfarm.places.image:ImagePlace"
+pc-imitation = "dvb_testfarm.imitate:ImitationPlace"
+receiver = "dvb_testfarm.places.receiver:ReceiverPlace"
+flash = "dvb_testfarm.modules.flash:FlashPlace"
+satip-client = "dvb_testfarm.services.satip_client:SatipClientPlace"
+vdr = "dvb_testfarm.services.vdr:VdrPlace"
+tvheadend = "dvb_testfarm.services.tvheadend:TvheadendPlace"
+multiboot-receiver = "dvb_testfarm.modules.multiboot:MultibootReceiver"
+
+[project.entry-points."dvb_testfarm.systems"]
+enigma2 = "dvb_testfarm.systems.enigma2:Enigma2"
+neutrino = "dvb_testfarm.systems.neutrino:Neutrino"
+
+[project.entry-points.pytest11]
+dvb_testfarm = "dvb_testfarm.plugin"
+dvb_testfarm_services = "dvb_testfarm.services.plugin"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# The recipe for the pc and the models, for whoever installs this without a clone.
+[tool.setuptools.data-files]
+"share/dvb-testfarm/docker/pc" = [
+    "docker/pc/Dockerfile",
+    "docker/pc/ask.py",
+    "docker/pc/changes.py",
+    "docker/pc/enigma.info",
+    "docker/pc/place.py",
+    "docker/pc/probe.py",
+    "docker/pc/requirements.txt",
+    "docker/pc/settings",
+    "docker/pc/start.sh",
+]
+"share/dvb-testfarm/docker/pc/imdb" = ["docker/pc/imdb/Dockerfile"]
+"share/dvb-testfarm/docker/pc/umbra" = ["docker/pc/umbra/Dockerfile"]
+"share/dvb-testfarm/docker/pc/openwebif" = ["docker/pc/openwebif/Dockerfile"]
+"share/dvb-testfarm/docker/pc/autobouquetsmaker" = ["docker/pc/autobouquetsmaker/Dockerfile"]
+"share/dvb-testfarm/docker/pc/pretend-tuner" = [
+    "docker/pc/pretend-tuner/Dockerfile",
+    "docker/pc/pretend-tuner/cables.xml",
+    "docker/pc/pretend-tuner/nim_sockets",
+    "docker/pc/pretend-tuner/satellites.xml",
+    "docker/pc/pretend-tuner/settings",
+    "docker/pc/pretend-tuner/start.sh",
+    "docker/pc/pretend-tuner/terrestrial.xml",
+    "docker/pc/pretend-tuner/tuner.c",
+    "docker/pc/pretend-tuner/tuner.py",
+]
+"share/dvb-testfarm/docker/pc/settable-clock" = [
+    "docker/pc/settable-clock/Dockerfile",
+    "docker/pc/settable-clock/clock.c",
+    "docker/pc/settable-clock/start.sh",
+]
+"share/dvb-testfarm/docker/pc/unreliable-storage" = [
+    "docker/pc/unreliable-storage/Dockerfile",
+    "docker/pc/unreliable-storage/start.sh",
+    "docker/pc/unreliable-storage/storage.c",
+]
+"share/dvb-testfarm/docker/flash" = [
+    "docker/flash/Dockerfile",
+    "docker/flash/flash.py",
+    "docker/flash/on_a_pc.h",
+    "docker/flash/pretend.c",
+]
+"share/dvb-testfarm/docker/services" = [
+    "docker/services/Dockerfile",
+    "docker/services/control.sh",
+    "docker/services/https.py",
+    "docker/services/nfs.py",
+    "docker/services/run.py",
+    "docker/services/satip.py",
+    "docker/services/smb.py",
+    "docker/services/ts.py",
+    "docker/services/web.py",
+]
+"share/dvb-testfarm/docker/services/satip-client" = [
+    "docker/services/satip-client/Dockerfile",
+    "docker/services/satip-client/driver.py",
+    "docker/services/satip-client/start.sh",
+    "docker/services/satip-client/vtuner.c",
+]
+"share/dvb-testfarm/docker/services/vdr" = [
+    "docker/services/vdr/Dockerfile",
+    "docker/services/vdr/vdr.py",
+]
+"share/dvb-testfarm/docker/services/tvheadend" = [
+    "docker/services/tvheadend/Dockerfile",
+    "docker/services/tvheadend/tvheadend.py",
+]
+"share/dvb-testfarm/docker/clients/kodi" = [
+    "docker/clients/kodi/Dockerfile",
+    "docker/clients/kodi/kodi.py",
+]
+"share/dvb-testfarm/media" = ["media/test.mkv", "media/test.srt", "media/test.ts"]
+"share/dvb-testfarm/docker/image" = [
+    "docker/image/Dockerfile",
+    "docker/image/commit.py",
+    "docker/image/empty.py",
+    "docker/image/enigma2.sh",
+    "docker/image/limit.c",
+    "docker/image/mesa.sh",
+    "docker/image/picture.c",
+    "docker/image/place.py",
+    "docker/image/screen.c",
+    "docker/image/screen.h",
+    "docker/image/settings",
+    "docker/image/start.sh",
+    "docker/image/window.c",
+]
+"share/dvb-testfarm/models" = ["models/*.yaml"]
+"share/dvb-testfarm/docker/build" = ["docker/build/compile.sh", "docker/build/versions.py"]
+"share/dvb-testfarm/docker/build/openatv" = ["docker/build/openatv/Dockerfile"]
+"share/dvb-testfarm/docker/build/openpli" = [
+    "docker/build/openpli/Dockerfile",
+    "docker/build/openpli/enigma.info",
+    "docker/build/openpli/requirements.txt",
+    "docker/build/openpli/settings",
+]
+"share/dvb-testfarm/docker/build/openvix" = [
+    "docker/build/openvix/Dockerfile",
+    "docker/build/openvix/RcModel.py",
+    "docker/build/openvix/adapt_skin.py",
+    "docker/build/openvix/enigma.info",
+    "docker/build/openvix/place.py",
+    "docker/build/openvix/requirements.txt",
+    "docker/build/openvix/settings",
+    "docker/build/openvix/skin_user.xml",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "UP", "W"]

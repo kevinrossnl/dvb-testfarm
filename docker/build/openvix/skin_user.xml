@@ -1,0 +1,8 @@
+<skin>
+	<!-- OpenViX cannot read the main menu of this skin. -->
+	<screen name="menu_mainmenu" position="center,center" size="600,500" title="Main Menu">
+		<widget source="menu" render="Listbox" position="20,20" size="560,460" scrollbarMode="showOnDemand">
+			<convert type="StringList" />
+		</widget>
+	</screen>
+</skin>

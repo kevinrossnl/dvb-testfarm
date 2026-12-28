@@ -1,0 +1,11 @@
+# Made again by round.sh
+.venv/
+out/
+__pycache__/
+.pytest_cache/
+
+# Never in git
+*.key
+*.pem
+.env
+secrets*

@@ -1,0 +1,76 @@
+# Rounds over several receivers, as rounds.yaml describes them. By hand only: nothing
+# starts by itself until you switch on the timer below AND write `enabled: true` in
+# rounds.yaml. See docs/nightly.md of dvb-testfarm.
+name: Nightly
+
+on:
+  # schedule: # in UTC; `python -m dvb_testfarm.nightly list` gives the line
+  #   - cron: "15 4,5 * * *"
+  workflow_dispatch:
+    inputs:
+      round:
+        description: The name of a round in rounds.yaml
+        required: true
+      options:
+        description: More options of pytest, such as -k menus
+        required: false
+
+concurrency:
+  group: receiver # never together with receiver.yml
+  cancel-in-progress: false # a round puts back what it changed; let it finish
+
+jobs:
+  round:
+    # The label of a runner that can reach your receivers. Without the variable the
+    # round waits: no runner has this label.
+    runs-on: ${{ vars.TESTFARM_RECEIVER_RUNNER || 'set-TESTFARM_RECEIVER_RUNNER' }}
+    timeout-minutes: 120
+    container:
+      image: node:24-trixie
+      # The backups, and what is needed to finish a round that was cut off. The runner
+      # must allow it: `valid_volumes` in its configuration.
+      volumes:
+        - testfarm-state:/root/.local/state/dvb-testfarm
+    steps:
+      - name: Kept folder
+        run: |
+          if ! mountpoint -q "$HOME/.local/state/dvb-testfarm"; then
+            echo "The backups of the receiver would be gone after this round. Add"
+            echo "testfarm-state to valid_volumes of the runner, and start it again."
+            exit 1
+          fi
+      - name: Tools
+        run: |
+          apt-get update -qq
+          apt-get install -qq -y --no-install-recommends \
+            git openssh-client python3-venv tzdata >/dev/null
+      - uses: https://data.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Rounds
+        env:
+          TESTFARM_SSH_KEY: ${{ secrets.TESTFARM_SSH_KEY }}
+          # A secret of devices.yaml goes here, under the same name.
+          EVENT: ${{ github.event_name }}
+          LABEL: ${{ vars.TESTFARM_RECEIVER_RUNNER }}
+          ROUND: ${{ github.event.inputs.round }}
+          OPTIONS: ${{ github.event.inputs.options }}
+        run: |
+          code=0
+          if [ "$EVENT" = schedule ]; then
+            ./round.sh nightly due --runner "$LABEL" || code=$?
+          else
+            ./round.sh nightly run "$ROUND" ${OPTIONS:+-- $OPTIONS} || code=$?
+          fi
+          if [ "$code" = 75 ]; then
+            echo "Somebody else used a receiver, so that one has no result."
+            exit 0
+          fi
+          exit "$code"
+      - name: Report
+        if: ${{ !cancelled() }}
+        uses: https://data.forgejo.org/forgejo/upload-artifact@16871d9e8cfcf27ff31822cac382bbb5450f1e1e # v4
+        with:
+          name: report
+          path: out/
+          if-no-files-found: ignore

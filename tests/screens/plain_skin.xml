@@ -1,0 +1,53 @@
+<!-- SPDX-License-Identifier: GPL-2.0-or-later
+     A skin for the tests, made for this repository: as different from the usual one
+     as we can, with large dark letters on a light background. It describes only a few
+     screens. The others use what enigma2 itself has for a screen without a skin. -->
+<skin>
+	<output id="0">
+		<resolution xres="1280" yres="720" bpp="32" />
+	</output>
+	<fonts>
+		<font filename="LiberationSans-Bold.ttf" name="Regular" scale="100" />
+		<font filename="ae_AlMateen.ttf" name="Replacement" scale="100" replacement="1" />
+		<alias name="Body" font="Regular" size="26" height="34" />
+		<alias name="ChoiceList" font="Regular" size="26" height="34" />
+	</fonts>
+	<colors>
+		<color name="paper" value="#00f4ecd8" />
+		<color name="ink" value="#00201408" />
+		<color name="mark" value="#00d08020" />
+		<color name="background" value="#00f4ecd8" />
+		<color name="foreground" value="#00201408" />
+	</colors>
+	<windowstyle id="0" type="skinned">
+		<title offset="20,8" font="Regular;28" />
+		<color name="Background" color="paper" />
+		<color name="Foreground" color="ink" />
+		<color name="LabelForeground" color="ink" />
+		<color name="ListboxBackground" color="paper" />
+		<color name="ListboxForeground" color="ink" />
+		<color name="ListboxSelectedBackground" color="mark" />
+		<color name="ListboxSelectedForeground" color="ink" />
+		<color name="ListboxMarkedBackground" color="mark" />
+		<color name="ListboxMarkedForeground" color="ink" />
+		<color name="ListboxMarkedAndSelectedBackground" color="mark" />
+		<color name="ListboxMarkedAndSelectedForeground" color="ink" />
+		<color name="WindowTitleForeground" color="ink" />
+		<color name="WindowTitleBackground" color="paper" />
+	</windowstyle>
+	<screen name="Menu" position="0,0" size="1280,720" flags="wfNoBorder" backgroundColor="paper">
+		<widget source="Title" render="Label" position="80,40" size="1120,60" font="Regular;44" backgroundColor="paper" foregroundColor="ink" />
+		<widget source="menu" render="Listbox" position="80,130" size="1120,500" scrollbarMode="showOnDemand" backgroundColor="paper">
+			<convert type="StringList" />
+		</widget>
+	</screen>
+	<screen name="Setup" position="0,0" size="1280,720" flags="wfNoBorder" backgroundColor="paper">
+		<widget source="Title" render="Label" position="80,40" size="1120,60" font="Regular;44" backgroundColor="paper" foregroundColor="ink" />
+		<widget name="config" position="80,130" size="1120,420" scrollbarMode="showOnDemand" font="Regular;26" itemHeight="42" />
+		<widget name="description" position="80,570" size="1120,110" font="Regular;24" backgroundColor="paper" foregroundColor="ink" />
+	</screen>
+	<!-- enigma2 does not start without this one. -->
+	<screen name="ScreenSaver" position="0,0" size="1280,720" flags="wfNoBorder" backgroundColor="ink">
+		<widget name="picture" position="0,0" size="200,100" />
+	</screen>
+</skin>

@@ -1,0 +1,12 @@
+[project]
+name = "greeter-testfarm"
+version = "1.0"
+
+[project.entry-points."dvb_testfarm.places"]
+greeter = "greeter_place:GreeterPlace"
+
+[tool.setuptools]
+py-modules = ["greeter_place"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

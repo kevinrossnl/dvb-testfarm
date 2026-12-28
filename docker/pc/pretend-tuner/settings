@@ -1,0 +1,9 @@
+config.Nims.0.dvbs.configMode=simple
+config.Nims.0.dvbs.diseqcMode=single
+config.Nims.0.dvbs.diseqcA=100
+config.Nims.1.dvbc.configMode=enabled
+config.Nims.2.dvbt.configMode=enabled
+config.Nims.0.configMode=simple
+config.Nims.0.diseqcMode=single
+config.Nims.0.diseqcA=100
+config.Nims.1.cable.scan_type=provider

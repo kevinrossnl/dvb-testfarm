@@ -1,0 +1,4 @@
+devices:
+  server:
+    kind: tvheadend
+    impact: reversible # every test has a container of its own
