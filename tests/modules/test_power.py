@@ -247,11 +247,13 @@ def test_programs_that_write(multi, ssh):
 @pytest.mark.usefixtures("fast")
 def test_a_disk_that_is_written_to(multi, ssh):
     stats = (multi.root / "proc/diskstats").read_text()
+    # What `sync` starts is still being written while the script waits between its two looks.
+    multi.receiver.program("sync", f'touch "{multi.home}/synced"')
     multi.receiver.program(
-        "sync",
-        f'echo x >>"{multi.home}/syncs"; (sleep 0.05; '
-        f'sed "s/ 700 / 701 /" <"{multi.root}/proc/diskstats" >"{multi.home}/new"; '
-        f'cat "{multi.home}/new" >"{multi.root}/proc/diskstats") >/dev/null 2>&1 &',
+        "sleep",
+        f'[ ! -e "{multi.home}/synced" ] || '
+        f'{{ sed "s/ 700 / 701 /" <"{multi.root}/proc/diskstats" >"{multi.home}/new"; '
+        f'cat "{multi.home}/new" >"{multi.root}/proc/diskstats"; }}',
     )
     assert " 700 " in stats
     assert writing(ssh) == ["sda is written to"]

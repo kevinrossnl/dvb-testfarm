@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from dvb_testfarm import lock
+from dvb_testfarm import lock, wait
 from dvb_testfarm.connect.ssh import Ssh
 
 ADDRESS = "192.0.2.10"
@@ -69,6 +69,29 @@ FILES = {
     f"proc/{ENIGMA2}/stat": f"{ENIGMA2} (enigma2) S 1 1 1 0 -1 " + "0 " * 13 + "2000 0 0\n",
 }
 
+# Our scripts look once a second whether something is ready, and here it nearly always is at
+# once. So the first looks of a script follow each other quickly. After those it is a second
+# again: a script gives up after a number of looks, and a busy computer needs that time.
+# Whoever stops a script gives it a real second to clean up. Other times are not ours.
+SLEEP = """\
+[ "$*" = 1 ] && [ "$DVB_TESTFARM_RUN" != dvbtfstop ] || exec "{sleep}" "$@"
+looks=0
+[ ! -e "{home}/looks.$PPID" ] || read -r looks <"{home}/looks.$PPID"
+echo $((looks + 1)) >"{home}/looks.$PPID"
+case $looks in 0) set 0.02 ;; 1) set 0.05 ;; 2) set 0.1 ;; 3) set 0.2 ;; 4) set 0.5 ;; esac
+exec "{sleep}" "$1"
+"""
+
+
+class Often:
+    """The module `time` for `wait_until`: it looks more often, and gives up as late."""
+
+    monotonic = staticmethod(time.monotonic)
+
+    @staticmethod
+    def sleep(seconds):
+        time.sleep(min(seconds, 0.05))
+
 
 class Receiver:
     """The receiver as the test sees it: files, clocks and faults."""
@@ -85,6 +108,7 @@ class Receiver:
         self.program("date", f'cat "{home / "date"}"')
         self.program("df", f'cat "{home / "df"}"')
         self.program("sync", ":")
+        self.program("sleep", SLEEP.format(sleep=shutil.which("sleep"), home=home))
         (home / "dmesg").write_text("[    1.000000] started\n")
         (home / "df").write_text(
             "Filesystem 1024-blocks Used Available Capacity Mounted on\n"
@@ -212,6 +236,7 @@ def receiver(request, tmp_path, monkeypatch):
             keepers.append(self)
 
     monkeypatch.setattr(lock, "Keeper", Keeper)
+    monkeypatch.setattr(wait, "time", Often)
     yield receiver
     for keeper in keepers:
         keeper.stop()

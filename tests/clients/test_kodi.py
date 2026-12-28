@@ -45,7 +45,7 @@ def ask(inside, monkeypatch):
                 self.wfile.flush()
 
     with socketserver.TCPServer(("127.0.0.1", 0), Player) as server:
-        threading.Thread(target=server.serve_forever, daemon=True).start()
+        threading.Thread(target=server.serve_forever, args=(0.02,), daemon=True).start()
         monkeypatch.setattr(inside, "PORT", server.server_address[1])
         yield inside.call
         server.shutdown()

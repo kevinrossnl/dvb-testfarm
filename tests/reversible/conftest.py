@@ -2,9 +2,11 @@
 """The receiver in a directory, with an enigma2 that can stop and start."""
 
 import json
+import math
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import pytest
@@ -43,6 +45,12 @@ esac
 """
 
 INPUT = "proc/stb/avs/0/input"
+
+
+def next_second():
+    """Wait until the clock shows another second: the times of files have whole ones."""
+    now = time.time()
+    time.sleep(math.floor(now) + 1.05 - now)
 
 
 class Standby:

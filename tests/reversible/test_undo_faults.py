@@ -16,6 +16,7 @@ from dvb_testfarm.outcome import NoResult, Reason
 from dvb_testfarm.systems.enigma2 import Enigma2
 from dvb_testfarm.undo import ROOT, CannotKeep, Undo, by_itself
 
+from .conftest import next_second
 from .test_undo import SAFE, files, menu, round  # noqa: F401 - fixtures
 
 VAULT = ROOT.lstrip("/")
@@ -174,11 +175,7 @@ def test_a_round_that_somebody_else_put_back(receiver, folder, round, ssh):  # n
 @pytest.fixture
 def later(receiver):
     """What the image has is older than the test: the times of files have whole seconds."""
-
-    def wait():
-        time.sleep(1.1)
-
-    return wait
+    return next_second
 
 
 def test_a_replaced_file_keeps_everything(receiver, round):  # noqa: F811
@@ -509,10 +506,14 @@ def test_putting_back_that_is_killed(receiver, folder, round, place, visit, prog
     (folder / "timers.xml").chmod(0o600)
 
     count, there = receiver.home / "count", receiver.home / "there"
+    # It waits inside this shell, and nobody ever writes. A program that waits could start
+    # just after the look at what runs here, and then nothing stops it.
+    os.mkfifo(receiver.home / "never")
     receiver.program(
         program,
         f'echo >>"{count}"\n'
-        f'[ "$(wc -l <"{count}")" -ne {at} ] || {{ touch "{there}"; sleep 60; }}\n'
+        f'[ "$(wc -l <"{count}")" -ne {at} ] ||'
+        f' {{ : >"{there}"; read -r nothing <"{receiver.home / "never"}"; }}\n'
         f'exec /bin/{program} "$@"',
     )
     count.unlink(missing_ok=True)

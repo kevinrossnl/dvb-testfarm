@@ -4,7 +4,6 @@
 import shutil
 import signal
 import subprocess
-import time
 from threading import Thread
 
 import pytest
@@ -17,6 +16,8 @@ from dvb_testfarm.places import receiver as module
 from dvb_testfarm.screens.files import Files
 from dvb_testfarm.systems.enigma2 import Enigma2
 from dvb_testfarm.undo import ROOT, CannotKeep, Undo, left_behind
+
+from .conftest import next_second
 
 VAULT = ROOT.lstrip("/")
 CHANGES = Needs(impact=Impact.REVERSIBLE)
@@ -268,7 +269,7 @@ def script(text):
         # With the size and the time that it had. The system counts in whole seconds here.
         (
             script(
-                "sleep 1; touch -r /home/root/notes /tmp/t; echo mine >/home/root/notes;"
+                "sleep 1.1; touch -r /home/root/notes /tmp/t; echo mine >/home/root/notes;"
                 " touch -r /tmp/t /home/root/notes"
             ),
             "/home/root/notes (changed)",
@@ -379,7 +380,7 @@ def test_rights_come_back_without_a_full_xargs(receiver, round, old_xargs):
 
 def test_what_else_changed_is_told_without_a_full_xargs(receiver, round, old_xargs):
     one = round()
-    time.sleep(1.1)  # the receiver counts in whole seconds
+    next_second()
     receiver.file("home/root/new", "x")
     one.finish()
     assert any("/home/root/new" in remark for remark in one.remarks)
