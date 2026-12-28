@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Something is not safe
+    url: https://github.com/kevinrossnl/dvb-testfarm/security/advisories/new
+    about: Never in a public issue. Report it here, and only the maintainer sees it. See SECURITY.md.
