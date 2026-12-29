@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 """The serial console of a receiver: what it says before it has a network.
 
-There is no code yet for a certain cable. This is the connection point, and a console
-that only pretends. docs/multiboot.md explains it.
+This is the connection point, and a console that only pretends. A real one is in
+console_serial.py. docs/multiboot.md explains it.
 
     pytest_plugins = ["dvb_testfarm.modules.console"]
 """

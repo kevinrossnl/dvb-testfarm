@@ -245,8 +245,8 @@ bring a receiver back that does not answer, only the settings are used.
 
 ## The serial console
 
-There is no code for a certain cable yet. `dvb_testfarm.modules.console` has the
-connection point, and `PretendLine` to try a test without hardware.
+`dvb_testfarm.modules.console` has the fixture `console`, and `PretendLine` to try a test without
+hardware.
 
 ```python
 from dvb_testfarm.modules.console import PretendLine
@@ -263,5 +263,40 @@ def test_loader(dut, console):
     assert console.wait_for("commands: (.*)")[1] == "boot"
 ```
 
-For real hardware extend `Line`, with `receive` and `send`. All that the console says is in
-the report.
+All that the console says is in the report.
+
+For a real receiver use `SerialLine`. It needs pyserial: `pip install pyserial`.
+
+```python
+from dvb_testfarm.modules.console_serial import SerialLine
+
+
+@pytest.fixture(scope="session")
+def console_line():
+    return SerialLine("rfc2217://serial.example.com:4001", speed=115200)
+```
+
+| Address | What it is |
+|---|---|
+| `/dev/serial/by-id/...` or `COM3` | A port of this computer. A name in `by-id` stays the same when you plug it in again |
+| `rfc2217://host:port` | A port of another computer, with [ser2net](https://github.com/cminyard/ser2net). The speed is set from here |
+| `socket://host:port` | The same without the speed: the other computer sets it |
+
+A small computer near the receivers with ser2net gives each port a number in the network:
+
+```yaml
+connection: &receiver
+  accepter: telnet(rfc2217),tcp,4001
+  connector: serialdev,/dev/serial/by-id/NAME,115200n81,local
+  options:
+    max-connections: 3
+    trace-read: '/var/log/ser2net/receiver-\Y-\m-\D.log'
+```
+
+- **Whoever reaches that port reaches the receiver,** without a password, often as root. Let
+  only the computer that runs the tests through.
+- With `max-connections` you can look while a test runs. `trace-read` keeps what the receiver
+  says from the moment that somebody connects.
+- A connector with 9 pins is RS-232. Pins on a board mostly are 3.3 V, and RS-232 breaks them.
+
+For another kind of line extend `Line`, with `receive` and `send`.
