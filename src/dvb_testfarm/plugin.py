@@ -16,7 +16,7 @@ from datetime import UTC, datetime
 import pytest
 from _pytest.runner import runtestprotocol  # also used by pytest-rerunfailures
 
-from . import pair
+from . import pair, supply
 from .config import Config, load_config
 from .needs import Impact, MarkError, Need, Needs, NoPlace, Wanted
 from .outcome import NoResult, Outcome, Reason, find_no_result, verdict
@@ -47,6 +47,7 @@ class Farm:
 
 
 FARM = pytest.StashKey[Farm]()
+SUPPLY = pytest.StashKey[supply.Watch]()
 TOLD = pytest.StashKey[dict]()  # why there was no result: the first test with it
 
 
@@ -102,6 +103,11 @@ def pytest_addoption(parser):
         "--dut-secrets",
         metavar="FILE",
         help="a file outside git with NAME=value lines; the environment goes first",
+    )
+    group.addoption(
+        "--dut-supply",
+        metavar="FILE",
+        help="begin no test during a power cut; FILE describes the UPS (default: do not look)",
     )
 
 
@@ -159,6 +165,8 @@ def pytest_collection_finish(session):
     if ours:
         for item in ours:
             needs_of(item)
+        if session.config.option.dut_supply:
+            supply_of(session.config)  # a mistake in the file has to show before the first test
         get_farm(session.config)
 
 
@@ -266,6 +274,8 @@ def dut(request):
     if needs.impact is not None:
         record(item, impact=needs.impact.text)
     wanted = pair.all_needs(item, needs)
+    if config.option.dut_supply:
+        supply_of(config).wait(disruptive=needs.impact is Impact.DISRUPTIVE)
     try:
         places = pair.choose_all(
             wanted, farm.places, farm.wanted, datetime.now(UTC), farm.set_aside
@@ -277,6 +287,12 @@ def dut(request):
     for place, each, prefix in sorted(devices, key=lambda device: pair.order(device[0])):
         begin(item, farm, place, each, prefix)
     return places[0]
+
+
+def supply_of(config):
+    if SUPPLY not in config.stash:
+        config.stash[SUPPLY] = supply.Watch(supply.load(config.option.dut_supply))
+    return config.stash[SUPPLY]
 
 
 def begin(item, farm, place, needs, prefix=""):

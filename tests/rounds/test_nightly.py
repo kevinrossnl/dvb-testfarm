@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from dvb_testfarm import nightly
+from dvb_testfarm import nightly, supply
 from dvb_testfarm.nightly import FAILED, main
 from dvb_testfarm.queue import NO_RESULT, Queue
 from dvb_testfarm.schedule import ROUND, SCHEDULE, TOP, read_plan
@@ -441,3 +441,98 @@ def test_the_example_on_the_page_can_be_used(farm):
     farm.write("rounds.yaml", example)
     plan = read_plan("rounds.yaml")
     assert not any(one.schedule and one.schedule.enabled for one in plan.rounds)
+
+
+# Power cuts
+
+
+STEADY = """\
+import time
+from pathlib import Path
+
+def test_a(pytestconfig):
+    (name,) = pytestconfig.option.dut
+    Path(name + ".begun").touch()
+    try:
+        time.sleep({seconds})
+        Path(name + ".done").touch()
+    finally:
+        Path(name + ".clean").touch()
+"""
+
+
+@pytest.fixture
+def ups(farm):
+    """Say what the UPS of this farm says."""
+    kept = farm.folder / "supply.json"
+    farm.write("supply.yaml", f"{{file: {kept}, lasts_minutes: 5, stop_after_seconds: 1}}")
+
+    def say(kind, **more):
+        supply.write(kept, supply.State(kind, **more))
+
+    say(supply.MAINS, charge=100)
+    return say
+
+
+def later(true, do):
+    threading.Thread(target=lambda: (until(true), do()), daemon=True).start()
+
+
+def test_a_short_dip_stops_nothing(farm, ups):
+    farm.plan("supply: supply.yaml\nrounds: {}")
+    farm.tests(STEADY.format(seconds=1.5))
+
+    def dip():
+        ups(supply.BATTERY)
+        time.sleep(0.4)
+        ups(supply.MAINS)
+
+    later((farm.folder / "alpha.begun").exists, dip)
+    assert main(["run", "--device=alpha"]) == 0
+
+
+def test_a_power_cut_stops_a_round_and_puts_everything_back(farm, ups):
+    farm.plan("supply: supply.yaml\nsources: {alpha: [dish], beta: [dish]}\nrounds: {}")
+    farm.tests(STEADY.format(seconds=60))
+    later((farm.folder / "alpha.begun").exists, lambda: ups(supply.BATTERY))
+    assert main(["run", "--device=alpha", "--device=beta"]) == NO_RESULT
+    assert outcomes(farm) == ["no result: power"] * 2
+    assert (farm.folder / "alpha.clean").exists() and not (farm.folder / "alpha.done").exists()
+    assert not (farm.folder / "beta.begun").exists()
+    assert Queue(farm.queue).tickets() == []
+
+
+@pytest.mark.parametrize("options", ["--dut-impact=disruptive", "--dut-impact, disruptive"])
+def test_a_disruptive_test_is_never_cut_off(farm, ups, options):
+    farm.plan(f"supply: supply.yaml\nrounds: {{flash: {{devices: [alpha], options: [{options}]}}}}")
+    farm.tests(STEADY.format(seconds=3))
+    later((farm.folder / "alpha.begun").exists, lambda: ups(supply.BATTERY))
+    assert main(["run", "flash"]) == 0
+    assert (farm.folder / "alpha.done").exists()
+
+
+def test_unknown_stops_nothing(farm, ups):
+    farm.plan("supply: supply.yaml\nrounds: {}")
+    farm.tests(STEADY.format(seconds=1.5))
+    later((farm.folder / "alpha.begun").exists, (farm.folder / "supply.json").unlink)
+    assert main(["run", "--device=alpha"]) == 0
+
+
+def test_a_round_waits_for_the_power(farm, ups):
+    farm.plan("supply: supply.yaml\nrounds: {}")
+    farm.write("supply.yaml", f"{{file: {farm.folder / 'supply.json'}, lasts_minutes: 5}}")
+    farm.tests(NOTES.format(seconds=0))
+    ups(supply.BATTERY)
+    back = time.time() + 1
+    later(lambda: time.time() > back, lambda: ups(supply.MAINS))
+    assert main(["run", "--device=alpha"]) == 0
+    assert times(farm, "alpha")[0] > back
+
+
+def test_a_mistake_in_the_file_of_the_ups(farm, capsys):
+    farm.plan("supply: supply.yaml\nrounds: {}")
+    farm.write("supply.yaml", "{}")
+    farm.tests(PASSES)
+    assert main(["run", "--device=alpha"]) == 2
+    assert "supply.yaml" in capsys.readouterr().err
+    assert not farm.out.exists()

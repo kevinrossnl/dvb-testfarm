@@ -49,6 +49,7 @@ rounds:
 |---|---|---|
 | `queue` | The folder of the queue. It [must survive a restart](queue.md#the-folder), and everybody who shares the devices uses the same one | as in the example |
 | `sources` | What a device needs besides itself. With `:shared` others who say so may use it too | nothing |
+| `supply` | The file that describes your UPS, next to this one: [power cuts](power-cut.md) | do not look |
 | `rounds` | The rounds, by name | required |
 
 A round has:
@@ -56,7 +57,7 @@ A round has:
 | Field | Meaning | Default |
 |---|---|---|
 | `devices` | Which devices, in this order | required |
-| `options` | Options of pytest, for every device. The round itself gives `--dut`, `--dut-config`, `--dut-report` and `--junitxml` | none |
+| `options` | Options of pytest, for every device. The round itself gives `--dut`, `--dut-config`, `--dut-supply`, `--dut-report` and `--junitxml` | none |
 | `priority` | The place in the queue: `high`, `normal` or `low` | `low` |
 | `wait` | How many seconds a device waits for somebody outside this round | 1800 |
 | `schedule` | When it may start by itself | by hand only |
@@ -109,10 +110,11 @@ private. It has [the report](report.md), `junit.xml` and `log.txt`, with everyth
 | `passed` | Something was tested, and nothing failed | 0 |
 | `failed` | At least one test failed | 1 |
 | `no result: busy` | Somebody else kept using the device, or the slot was lost | 75 |
+| `no result: power` | There was a [power cut](power-cut.md) | 75 |
 | `no result: nothing ran` | Every test was skipped, such as outside the [time window](configuration.md#time-windows) | 1 |
 | `no result:` with another reason | The test farm went wrong; see `log.txt` | 1 |
 
-The exit code is 1 if any device gives 1, and otherwise 75 if any was busy. It is 2, and nothing
+The exit code is 1 if any device gives 1, and otherwise 75 if any was busy or had no power. It is 2, and nothing
 starts, when there is a mistake in a file or an option.
 
 ## By itself
