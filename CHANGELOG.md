@@ -10,6 +10,8 @@ New:
   in the format of Linux, a program that reads them from a receiver, and waking a receiver from deep
   standby: [infrared](docs/remote.md#a-transmitter-with-esphome).
 - A description of the Octagon SF8008.
+- The serial console of a real receiver, through a port of the computer or over the network with
+  ser2net: [the serial console](docs/multiboot.md#the-serial-console).
 
 Repaired:
 

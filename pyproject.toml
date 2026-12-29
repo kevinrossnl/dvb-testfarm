@@ -22,9 +22,11 @@ dependencies = ["PyYAML>=6", "pytest>=8"]
 
 [project.optional-dependencies]
 # ruff is pinned: another version may format the same code differently.
-dev = ["Pillow>=10", "pytest-xdist>=3", "ruff==0.17.8"]
+dev = ["Pillow>=10", "pyserial>=3.5", "pytest-xdist>=3", "ruff==0.17.8"]
 # For comparing pictures.
 pictures = ["Pillow>=10"]
+# For the serial console.
+serial = ["pyserial>=3.5"]
 
 [project.urls]
 Homepage = "https://github.com/kevinrossnl/dvb-testfarm"
