@@ -13,11 +13,8 @@ long as that goes on. No argument skips that for a receiver that answers.
 And it only does so on a receiver that devices.yaml gives away for it: `check_device`.
 """
 
-import json
 import re
 import time
-import urllib.error
-import urllib.request
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
@@ -25,11 +22,12 @@ from datetime import datetime
 import pytest
 
 from .. import allowed
+from ..connect.home_assistant import HomeAssistantServer
 from ..connect.ssh import NoConnection
 from ..needs import Impact
 from ..outcome import NoResult, Reason
 from ..report import evidence
-from ..secrets import HIDDEN, Secret
+from ..secrets import Secret
 from ..wait import wait_until
 from . import plugs
 
@@ -116,13 +114,6 @@ class Plug(ABC):
         """Stop. Also called when `open` failed."""
 
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    """The token must not travel to another address."""
-
-    def redirect_request(self, *arguments):
-        return None
-
-
 ENTITY = re.compile(r"[a-z_]+\.[a-z0-9_]+")
 
 
@@ -143,42 +134,23 @@ class HomeAssistant(Plug):
         return cls(*(settings[name] for name in names))
 
     def __init__(self, url, switch, token, sensor=None):
-        if not re.fullmatch(r"https?://[^/?#@\s]+/?", url):
-            raise ValueError("power_url must be like https://example.com:8123, without a login")
+        try:
+            self._server = HomeAssistantServer(url, token)
+        except ValueError as error:
+            raise ValueError(f"power_url: {error}") from None
         for name in filter(None, (switch, sensor)):
             if not ENTITY.fullmatch(name):
                 raise ValueError(f"not the name of something in Home Assistant: {name!r}")
         if not switch.startswith("switch."):
             raise ValueError(f"power_switch must start with `switch.`, not {switch!r}")
-        self._url = url.rstrip("/")
-        self._switch, self._sensor, self._token = switch, sensor, token
+        self._switch, self._sensor = switch, sensor
         self.measures = sensor is not None
-        # No proxy either, whatever the environment says: it would get the token.
-        self._opener = urllib.request.build_opener(NoRedirect, urllib.request.ProxyHandler({}))
 
     def __repr__(self):
         return "<HomeAssistant>"
 
-    def _ask(self, path, data=None):
-        value = self._token.reveal()
-        HIDDEN.add(value)
-        request = urllib.request.Request(
-            f"{self._url}/api/{path}",
-            data=None if data is None else json.dumps(data).encode(),
-            headers={"Authorization": f"Bearer {value}", "Content-Type": "application/json"},
-        )
-        try:
-            with self._opener.open(request, timeout=10) as answer:
-                return json.load(answer)
-        except urllib.error.HTTPError as error:
-            why = {401: "it refuses the token", 404: "it does not know that name"}
-            text = why.get(error.code, f"it answers {error.code}")
-        except (OSError, ValueError) as error:  # its text can hold the address
-            text = f"no answer ({type(error).__name__})"
-        raise NoResult(Reason.CONNECTION, f"Home Assistant: {text}") from None
-
     def _state(self, entity):
-        found = self._ask(f"states/{entity}")
+        found = self._server.ask(f"states/{entity}")
         if found.get("state") in (None, "unavailable", "unknown"):
             raise NoResult(Reason.CONNECTION, f"Home Assistant does not know how {entity} is now")
         return found
@@ -187,7 +159,9 @@ class HomeAssistant(Plug):
         return self._state(self._switch)["state"] == "on"
 
     def switch(self, on):
-        self._ask(f"services/switch/turn_{'on' if on else 'off'}", {"entity_id": self._switch})
+        self._server.ask(
+            f"services/switch/turn_{'on' if on else 'off'}", {"entity_id": self._switch}
+        )
         try:
             wait_until(lambda: self.is_on() == on, PLUG_LIMIT, "the plug", interval=0.5)
         except TimeoutError:

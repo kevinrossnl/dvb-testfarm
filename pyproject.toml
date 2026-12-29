@@ -141,6 +141,7 @@ where = ["src"]
     "docker/image/window.c",
 ]
 "share/dvb-testfarm/models" = ["models/*.yaml"]
+"share/dvb-testfarm/remotes" = ["remotes/*.toml"]
 "share/dvb-testfarm/docker/build" = ["docker/build/compile.sh", "docker/build/versions.py"]
 "share/dvb-testfarm/docker/build/openatv" = ["docker/build/openatv/Dockerfile"]
 "share/dvb-testfarm/docker/build/openpli" = [

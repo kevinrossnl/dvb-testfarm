@@ -1,0 +1,46 @@
+# docs/compat.md explains this file. Every fact has its source; `unknown` is a fine value.
+title: Octagon SF8008
+
+sources:
+  machine: https://github.com/oe-alliance/oe-alliance-core/blob/4fd78515262a8ae67d4bb042f6d4e1d8f4cb6396/meta-brands/meta-octagon/conf/machine/sf8008.conf
+  brand: https://github.com/oe-alliance/oe-alliance-core/blob/4fd78515262a8ae67d4bb042f6d4e1d8f4cb6396/meta-brands/meta-octagon/conf/machine/include/octagon-hisi.inc
+  drivers: https://github.com/oe-alliance/oe-alliance-core/blob/4fd78515262a8ae67d4bb042f6d4e1d8f4cb6396/meta-brands/meta-octagon/recipes-drivers/octagon-dvb-modules-sf8008.bb
+  remote: https://github.com/oe-alliance/remotes/blob/209ee403bae07692c494c21c4cd731a6d8dbd851/xml/octagon4.xml
+
+facts:
+  machine: {value: sf8008, source: machine}
+  brand: {value: octagon, source: brand}
+  brand.shown: {value: Octagon, source: brand}
+  name.shown: {value: SF8008 4K UHD, source: machine}
+
+  chip: {value: 3798mv200, source: machine}
+  drivers: {value: octagon-dvb-modules-sf8008, source: brand}
+  drivers.date: {value: "20240104", source: drivers}
+  kernel: {value: 4.4.35, source: machine}
+  architecture: {value: cortexa15hf-neon-vfpv4, source: brand}
+
+  storage.root: {value: mmcblk0p16, source: machine}
+  storage.kernel: {value: mmcblk0p12, source: machine}
+
+  power.deep-standby: unknown
+  power.wake-on-lan: {value: true, source: machine}
+
+  display: {value: 7segment, source: machine}
+  cec: {value: true, source: brand}
+  tuner.kinds: unknown
+  tuners: unknown
+  diseqc: unknown
+  multiboot: unknown
+  multiboot.slots: unknown
+
+  remote: {value: octagon4, source: machine}
+  remote.keys:
+    source: remote
+    value:
+      [KEY_POWER, KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_OPTION,
+       KEY_0, KEY_MUTE, KEY_AUDIO, KEY_SUBTITLE, KEY_TEXT, KEY_RED, KEY_GREEN, KEY_YELLOW,
+       KEY_BLUE, KEY_INFO, KEY_BACK, KEY_UP, KEY_LEFT, KEY_OK, KEY_RIGHT, KEY_DOWN,
+       KEY_MENU, KEY_EXIT, KEY_VOLUMEUP, KEY_CHANNELUP, KEY_FAVORITES, KEY_EPG,
+       KEY_VOLUMEDOWN, KEY_CHANNELDOWN, KEY_REWIND, KEY_FASTFORWARD, KEY_PREVIOUS, KEY_NEXT,
+       KEY_SAT, KEY_PLAYPAUSE, KEY_STOP, KEY_RECORD, KEY_VIDEO, KEY_MP3, KEY_VOD, KEY_TV2,
+       KEY_VMODE, KEY_MODE, KEY_SLEEP]

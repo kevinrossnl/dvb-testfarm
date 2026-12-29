@@ -168,6 +168,8 @@ sys.dvb_testfarm_keys = seen, listen
 
 SEEN = "import sys; result = sys.dvb_testfarm_keys[0]"
 
+RELEASED = (1, 5)  # flagBreak and flagStop of openATV: the end of a long press
+
 STOP = """
 import sys
 from enigma import eActionMap
@@ -201,7 +203,7 @@ class KeyWatch:
 
         def released():
             seen = self.dut.python(SEEN)[self._read :]
-            return seen if any(flag == 1 for _, flag in seen) else None  # 1: released
+            return seen if any(flag in RELEASED for _, flag in seen) else None
 
         seen = wait_until(released, timeout, "a key in enigma2", interval=0.1)
         self._read += len(seen)

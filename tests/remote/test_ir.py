@@ -160,3 +160,15 @@ def test_keys_that_enigma2_gets():
     with KeyWatch(device) as watch:
         assert watch.wait_for_key() == ["KEY_OK"]  # not before it is released
         assert watch.wait_for_key() == ["KEY_1"]
+
+
+@pytest.mark.parametrize("end", [1, 5])
+def test_the_end_of_a_long_press(end):
+    """openATV says flagStop (5) instead of flagBreak (1) when a key was held."""
+
+    class Dut:
+        def python(self, code):
+            return [["KEY_OK", 0], ["KEY_OK", 3], ["KEY_OK", end]] if "result" in code else None
+
+    with KeyWatch(Dut()) as watch:
+        assert watch.wait_for_key(timeout=1) == ["KEY_OK"]

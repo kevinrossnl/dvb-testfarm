@@ -4,8 +4,16 @@ What somebody who uses dvb-testfarm notices. The newest version is on top.
 
 ## Not released yet
 
+New:
+
+- Infrared with a transmitter with ESPHome, through Home Assistant; the signals of a remote control
+  in the format of Linux, a program that reads them from a receiver, and waking a receiver from deep
+  standby: [infrared](docs/remote.md#a-transmitter-with-esphome).
+- A description of the Octagon SF8008.
+
 Repaired:
 
+- `KeyWatch` did not see the end of a long press in openATV.
 - When a receiver refused another time, the program that puts its clock back could stay there, and
   set the clock to 1970 after a quarter of an hour. Now it ends at once.
 - On a busy computer the pretended tuners could refuse the first connection. The same went for the
