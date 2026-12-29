@@ -78,6 +78,7 @@ def site(tmp_path, monkeypatch):
 
 def make_site(tmp_path, server):
     trusted = ssl.create_default_context(cafile=tmp_path / "keys/authority.pem")
+    trusted.minimum_version = ssl.TLSVersion.TLSv1_2
 
     def get(address, limit=20, context=trusted):
         host, _, path = address.partition("/")

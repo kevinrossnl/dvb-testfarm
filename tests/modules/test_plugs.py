@@ -5,6 +5,7 @@ import dataclasses
 import re
 import subprocess
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import fake_plug
 import pytest
@@ -293,7 +294,8 @@ def test_the_example():
     plug = plug_of(place.device)
 
     assert isinstance(plug, HomeAssistant) and plug.measures
-    assert "example.com" in place.device.settings["power_url"]
+    address = urlsplit(place.device.settings["power_url"])
+    assert address.hostname == "home-assistant.example.com"
     assert "examples/power.yaml" in DOCS
 
 
