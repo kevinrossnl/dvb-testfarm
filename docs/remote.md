@@ -5,8 +5,9 @@ Two modules work on a device from the outside, as a person or a tv does:
 - `cec` reads and sends the messages between a tv and a receiver, over HDMI;
 - `ir` presses the keys of the remote control, with infrared.
 
-Both need hardware for a real receiver. There is no code yet for a certain CEC
-adapter or infrared transmitter. You connect yours with a small class.
+Both need hardware for a real receiver. For infrared there is code for a transmitter with
+[ESPHome and Home Assistant](#a-transmitter-with-esphome). There is no code yet for a certain
+CEC adapter. You connect other hardware with a small class.
 
 On a real receiver a test that sends a message or presses a key must state at least
 `impact="reversible"`. Listening to CEC is safe.
@@ -103,6 +104,78 @@ Every key is in the report, as a step and with the time.
 
 **Mute is never sent**, by name or by number, whatever the description of the model
 says. The same goes for the mute keys in CEC. Nothing turns that off.
+
+## A transmitter with ESPHome
+
+A small transmitter with [ESPHome](https://esphome.io/components/remote_transmitter/) works
+through Home Assistant. Give it one action that sends a raw signal, in its own configuration:
+
+```yaml
+api:
+  actions:
+    - action: send_raw
+      variables:
+        code: int[]
+        carrier_hz: int
+        repeat: int
+      then:
+        - remote_transmitter.transmit_raw:
+            code: !lambda "return code;"
+            carrier_frequency: !lambda "return carrier_hz;"
+            repeat:
+              times: !lambda "return repeat;"
+```
+
+In Home Assistant that action is called `esphome.` with the name of the device, such as
+`esphome.my_transmitter_send_raw`. Then, in your `conftest.py`:
+
+```python
+import os
+
+from dvb_testfarm.modules.ir_home_assistant import HomeAssistantTransmitter
+from dvb_testfarm.secrets import Secret
+
+
+@pytest.fixture(scope="session")
+def ir_transmitter():
+    return HomeAssistantTransmitter(
+        os.environ["HA_URL"],
+        "esphome.my_transmitter_send_raw",
+        Secret("HA_TOKEN", os.environ["HA_TOKEN"]),
+        online="binary_sensor.my_transmitter_status",
+    )
+```
+
+- `online` is optional. Home Assistant also says yes when the transmitter is gone; with `online`
+  the test then has no result.
+- Everything in sight of the transmitter gets the signal, also another receiver of the same brand.
+
+### The signals of a remote control
+
+They are in the folder `remotes`, in a file with the name that the model has as `remote`. The
+format is that of Linux itself, `man 5 rc_keymap`, so a file for `ir-keytable` works as well. Only
+the protocol NEC can be sent, with its variants `nec`, `nec-x` and `nec-32`.
+
+Some receivers know the signals themselves: those with an infrared driver of Linux. This reads
+them, and changes nothing. In a clone:
+
+```sh
+ssh root@RECEIVER python3 - <src/dvb_testfarm/modules/ir_inside.py >codes.toml
+```
+
+Keep the part of your own remote control. Proved on an Octagon SF8008: each of its keys arrives in
+enigma2 as that key. Other receivers have a driver of their own and tell nothing.
+
+### Wake a receiver
+
+A receiver in deep standby has no network, but some still listen to infrared:
+
+```python
+seconds = ir_transmitter.wake(answers, "octagon4")
+```
+
+`answers` is a function that says whether the receiver answers. One that answers gets no key,
+because the same key would switch it off. The Octagon SF8008 was back after half a minute.
 
 ## Connect your hardware
 
