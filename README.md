@@ -64,6 +64,7 @@ one of them. To run a test you also need Docker or a receiver.
 - [Tuners that pretend](docs/stream.md): search, guide and recording without a dish
 - [Service information, and a dish](docs/si.md) behind a switch or with a motor; the motor tried without hardware only
 - [Recording, the clock and two devices](docs/recording.md)
+- [Power cuts](docs/power-cut.md): begin no test while the UPS runs on its battery
 - [Rounds over several devices](docs/nightly.md), by hand or every night, with one outcome
 - [The queue](docs/queue.md): one round at a time on a dish, a receiver or anything else
 - [Services that can go away](docs/services.md), such as network storage

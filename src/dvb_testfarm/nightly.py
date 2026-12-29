@@ -29,6 +29,7 @@ from pathlib import Path
 
 import pytest
 
+from . import supply
 from .compat.models import read_models
 from .config import load_config
 from .lock import Keeper
@@ -46,6 +47,7 @@ TICK = 0.5  # seconds between two looks at the tests
 LEASE = 15 * 60  # seconds that a slot stays when this program stops without a word
 NOTHING_RAN = "nothing ran"
 WAITS = "not finished"
+LATER = (Reason.BUSY, Reason.POWER)  # the same round can go well later
 # How JUnit XML says it, for a test itself and for what surrounds it.
 WITHOUT = re.compile(r'(?:failed on \w+ with ")?(?:[\w.]*NoResult: )?no result: ([^:]+):')
 HEAD = ("", "Device", "Outcome", "Passed", "Failed", "No result", "Skipped", "Minutes")
@@ -92,8 +94,8 @@ def read_outcome(path, code):
         return Outcome.NO_RESULT, Reason.ERROR, numbers
     if reasons:
         known = [reason if reason in set(Reason) else Reason.ERROR for reason in reasons]
-        # `busy` is nobody's fault, so another reason goes first.
-        return Outcome.NO_RESULT, min(known, key=lambda reason: reason == Reason.BUSY), numbers
+        # These are nobody's fault, so another reason goes first.
+        return Outcome.NO_RESULT, min(known, key=lambda reason: reason in LATER), numbers
     return Outcome.FAILED, "", numbers  # such as a new error in the logs
 
 
@@ -135,6 +137,15 @@ class Member:
         self.outcome = None
         self.reason = ""
         self.numbers = Counter()
+        self.no_power = False  # stopped because of a power cut
+        self.interrupted = False
+
+    @property
+    def disruptive(self):
+        """Say whether it may be writing an image, so that it has to finish its test."""
+        given = " ".join(self.command).replace("--dut-impact ", "--dut-impact=").split()
+        found = [word for word in given if word.startswith("--dut-impact=")]
+        return bool(found) and found[-1] == "--dut-impact=disruptive"
 
     def start(self):
         self.folder.mkdir(parents=True)
@@ -155,9 +166,17 @@ class Member:
                 start_new_session=True,
             )
 
+    def interrupt(self):
+        """Ctrl-C, once: a second one would stop pytest while it puts a device back."""
+        if not self.interrupted:
+            self.interrupted = True
+            self.child.send_signal(signal.SIGINT)
+
     def end(self, code):
         self.minutes = math.ceil((time.monotonic() - self.began) / 60)
         self.outcome, self.reason, self.numbers = read_outcome(self.folder / "junit.xml", code)
+        if self.no_power and self.reason == Reason.INTERRUPTED:
+            self.reason = Reason.POWER
         try:
             self.turn.release()
         except NoResult as lost:
@@ -208,9 +227,13 @@ class Round:
         self.wait = planned.wait
         self.stopped = False
         self.started = now()
+        self.supply = supply.Watch(supply.load(plan.supply)) if plan.supply else None
+        self.waits_for_power = False
         queue = Queue(plan.queue)
         command = [sys.executable, "-m", "pytest", *planned.options, *more]
         command.append(f"--dut-config={Path(config).absolute()}")
+        if plan.supply:
+            command.append(f"--dut-supply={plan.supply}")
         self.members = [
             Member(
                 number,
@@ -275,10 +298,35 @@ class Round:
             if look or moment - looked >= POLL:
                 passed = 0 if looked is None else moment - looked
                 looked, look = moment, False
+                self._look_at_power()
                 for member in self.members:
                     if member.child is None and member.outcome is None:
-                        self._look(member, passed)
+                        if not self.waits_for_power:
+                            self._look(member, passed)
             time.sleep(TICK)
+
+    def _look_at_power(self):
+        """Begin nothing during a power cut, and stop when it takes too long."""
+        if not self.supply:
+            return
+        state = self.supply.look()
+        before, self.waits_for_power = self.waits_for_power, state.kind == supply.BATTERY
+        if self.waits_for_power != before:
+            say(f"power: {state}")
+        if not self.supply.stop(state):
+            return
+        for member in self.members:
+            if member.outcome is not None or member.no_power:
+                continue
+            member.no_power = True
+            if member.child is None:
+                member.give_up(Reason.POWER)
+                self._done(member)
+            elif member.disruptive:
+                say(f"{member.name}: power cut; it finishes this test, and begins no other")
+            else:
+                say(f"{member.name}: power cut; it stops, and the device is put back first")
+                member.interrupt()
 
     def _tell(self):
         say("stopping; every device that is busy is put back first")
@@ -287,7 +335,7 @@ class Round:
                 member.give_up(Reason.INTERRUPTED)
                 self._done(member)
             elif member.outcome is None:
-                member.child.send_signal(signal.SIGINT)
+                member.interrupt()
 
     def _look(self, member, passed):
         """Start a device if the queue lets it. `passed` is the time since the last look."""
@@ -323,14 +371,13 @@ class Round:
 
     @property
     def code(self):
-        """1: look at it. 75: only `busy`, so try again later."""
+        """1: look at it. 75: only `busy` or a power cut, so try again later."""
         if all(member.outcome == Outcome.PASSED for member in self.members):
             return 0
-        busy = all(
-            member.outcome == Outcome.PASSED or member.reason == Reason.BUSY
-            for member in self.members
+        later = all(
+            member.outcome == Outcome.PASSED or member.reason in LATER for member in self.members
         )
-        return NO_RESULT if busy else FAILED
+        return NO_RESULT if later else FAILED
 
 
 # The command
@@ -429,6 +476,8 @@ def main(arguments=None):
                 raise pytest.UsageError(f"{name} is not in {given.dut_config}")
         for one in chosen:
             check_folder(Path(given.out) / one.name)
+        if plan.supply:
+            supply.load(plan.supply)
     except pytest.UsageError as error:
         print(f"error: {str(error).removeprefix('devices.yaml: the options: ')}", file=sys.stderr)
         return WRONG

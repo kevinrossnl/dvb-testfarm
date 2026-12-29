@@ -73,7 +73,7 @@ elsewhere.
 | skipped | No place fits, or the test skipped itself | `<skipped>` | no |
 
 The reason of `no result` is `busy`, `unhealthy`, `connection`, `interrupted`,
-`not restored` or `error`. Only `interrupted` and `not restored` are never
+`not restored`, `power` or `error`. `interrupted`, `not restored` and `power` are never
 repeated. A mistake in your own fixture counts as failed.
 
 If the device cannot be put back after a test that passed, the outcome is `no

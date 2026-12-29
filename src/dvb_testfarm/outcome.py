@@ -20,6 +20,7 @@ class Reason(StrEnum):
     UNHEALTHY = "unhealthy"  # the health check failed, now or earlier in this run
     CONNECTION = "connection"  # the device stopped answering
     INTERRUPTED = "interrupted"  # Ctrl-C
+    POWER = "power"  # there is a power cut, or that is not known
     NOT_RESTORED = "not restored"  # the device is not as it was before the test
     ERROR = "error"  # anything else that went wrong in the test farm
 

@@ -12,6 +12,8 @@ New:
 - A description of the Octagon SF8008.
 - The serial console of a real receiver, through a port of the computer or over the network with
   ser2net: [the serial console](docs/multiboot.md#the-serial-console).
+- With a UPS, a round begins no test during a power cut, and stops when it takes too long:
+  [power cuts](docs/power-cut.md).
 
 Repaired:
 

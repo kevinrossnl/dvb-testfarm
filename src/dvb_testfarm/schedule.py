@@ -20,7 +20,7 @@ from .config import DAYS, ConfigError, Loader, fields, items, moment, one_of, se
 from .queue import PRIORITIES, needs
 
 NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]*")
-FILLED_IN = ("--dut", "--dut-config", "--dut-report", "--junitxml", "--junit-xml")
+FILLED_IN = ("--dut", "--dut-supply", "--dut-config", "--dut-report", "--junitxml", "--junit-xml")
 CONSENT = "--dut-allow-in-use"
 WAIT = 1800  # seconds
 
@@ -83,6 +83,7 @@ class Plan:
     queue: Path
     sources: dict
     rounds: tuple = ()
+    supply: Path | None = None  # the file that describes the UPS
 
     def needs(self, device):
         """Return what a device needs from the queue. It is a source itself."""
@@ -194,6 +195,7 @@ ROUND = {
 TOP = {
     "queue": lambda value, path: Path(text(value, path)).expanduser(),
     "sources": sources,
+    "supply": lambda value, path: Path(text(value, path)).expanduser(),
     "rounds": rounds,
 }
 
@@ -219,6 +221,8 @@ def read_plan(path):
         found = fields(data, "", TOP, required=("rounds",))
     except ConfigError as error:  # it names the other file
         raise wrong(str(error).removeprefix("devices.yaml: ")) from None
+    if "supply" in found:
+        found["supply"] = path.absolute().parent / found["supply"]
     return Plan(**{"queue": default_queue(), "sources": {}, **found})
 
 

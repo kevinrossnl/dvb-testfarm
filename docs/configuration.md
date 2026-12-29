@@ -127,6 +127,7 @@ base64. A secret therefore needs at least 4 characters. It cannot hide
 | `--dut-repeat N` | Repeat a test without a result at most N times; the default is 1 |
 | `--dut-config FILE` | Another file than `devices.yaml` |
 | `--dut-secrets FILE` | The file with secrets |
+| `--dut-supply FILE` | Begin no test during a [power cut](power-cut.md); the file describes your UPS |
 | `--dut-if-changed` | [Do not run](#only-when-something-changed) when nothing changed since a round that passed |
 
 An option and its value may be written with `=` or with a space.
